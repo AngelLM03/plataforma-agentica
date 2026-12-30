@@ -39,6 +39,7 @@ flowchart LR
 - [Contrato de eventos en vivo](docs/eventos.md)
 - [ADR-001: motor de los agentes y dónde corren](docs/adr/0001-motor-y-ejecucion.md)
 - [Reglas para contribuir y para agentes](AGENTS.md)
+- [Skills: cómo trabaja cada agente](skills/README.md)
 
 ## Desarrollo
 
