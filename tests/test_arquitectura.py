@@ -20,3 +20,21 @@ def test_el_dominio_solo_usa_la_biblioteca_estandar() -> None:
             for modulo in modulos:
                 raiz = modulo.split(".")[0]
                 assert raiz in sys.stdlib_module_names, f"{archivo.name} importa {modulo}"
+
+
+def test_la_aplicacion_no_conoce_los_adaptadores() -> None:
+    archivos = list((DOMINIO.parent / "aplicacion").rglob("*.py"))
+    assert archivos
+    permitidos = sys.stdlib_module_names | {"plataforma.dominio", "plataforma.aplicacion"}
+    for archivo in archivos:
+        for nodo in ast.walk(ast.parse(archivo.read_text(encoding="utf-8"))):
+            if isinstance(nodo, ast.Import):
+                modulos = [a.name for a in nodo.names]
+            elif isinstance(nodo, ast.ImportFrom) and nodo.level == 0:
+                modulos = [nodo.module or ""]
+            else:
+                continue
+            for modulo in modulos:
+                partes = modulo.split(".")
+                raiz = ".".join(partes[:2]) if partes[0] == "plataforma" else partes[0]
+                assert raiz in permitidos, f"{archivo.name} importa {modulo}"

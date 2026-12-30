@@ -1,0 +1,1 @@
+"""Conexiones con el exterior."""
