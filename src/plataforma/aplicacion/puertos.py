@@ -23,8 +23,24 @@ class Consumo:
     costo: Decimal
 
 
+class NoTermino(Exception):
+    """Un agente se detuvo antes de entregar. Lo que gastó también cuenta.
+
+    `motivo` lo escribe la plataforma: nunca lleva texto de un agente ni de un proveedor.
+    """
+
+    def __init__(self, motivo: str, consumo: Consumo) -> None:
+        super().__init__(motivo)
+        self.motivo = motivo
+        self.consumo = consumo
+
+
 def _callar(texto: str) -> None:
     """Descarta el aviso."""
+
+
+def _siempre() -> bool:
+    return True
 
 
 @dataclass(frozen=True)
@@ -33,6 +49,7 @@ class Encargo:
 
     `comentario` es lo último que la persona pidió o la razón del último rechazo.
     `intento` empieza en 1 y crece con cada entrega. `avisar` cuenta en vivo qué está haciendo.
+    `sigue` dice si el trabajo todavía hace falta: al volverse falso, hay que detenerse.
     """
 
     tarea: str
@@ -41,6 +58,11 @@ class Encargo:
     plan: str
     comentario: str
     intento: int
+    archivos: tuple[str, ...] = ()
+    informes: tuple[str, ...] = ()
+    costo_restante: Decimal = Decimal(0)
+    segundos_restantes: int = 0
+    sigue: Callable[[], bool] = field(default=_siempre, compare=False, repr=False)
     avisar: Callable[[str], None] = field(default=_callar, compare=False, repr=False)
 
 

@@ -23,6 +23,7 @@ from plataforma.aplicacion.puertos import (
     Encargo,
     Entrega,
     Informe,
+    NoTermino,
     Publicaciones,
 )
 from plataforma.aplicacion.servicio import ahora, cambiar
@@ -130,10 +131,15 @@ class OrquestadorLangGraph:
         commit = tarea.commit
         informes = {i["agente"]: i for i in state["informes"] if i["commit"] == commit}
         completos = {"pruebas", "seguridad"} <= informes.keys()
+        previos = tuple(f"{a}: {i['detalle']}" for a, i in sorted(informes.items()))
         if completos and all(i["paso"] for i in informes.values()):
             informes |= {
                 i["agente"]: i
-                for i in self._informar(state, "revisor", self._ejecutor.revisar)["informes"]
+                for i in self._informar(
+                    state,
+                    "revisor",
+                    lambda e, c: self._ejecutor.revisar(replace(e, informes=previos), c),
+                )["informes"]
             }
         paso = "revisor" in informes and all(i["paso"] for i in informes.values())
         detalle = "; ".join(f"{a}: {i['detalle']}" for a, i in sorted(informes.items()))
@@ -170,6 +176,16 @@ class OrquestadorLangGraph:
         )
         try:
             resultado = trabajo(encargo)
+        except NoTermino as error:
+            publicar(
+                "agente.fin",
+                resultado="error" if encargo.sigue() else "interrumpido",
+                detalle=error.motivo,
+                segundos=str(error.consumo.segundos),
+                costo=str(error.consumo.costo),
+            )
+            self._cobrar(tarea.id, agente, error.consumo)
+            raise
         except Exception as error:
             # Solo el tipo: el mensaje podría traer datos que no deben verse.
             publicar("agente.fin", resultado="error", detalle=type(error).__name__)
@@ -236,6 +252,10 @@ class OrquestadorLangGraph:
             ),
         )
 
+    def _sigue(self, tarea: Tarea) -> bool:
+        actual = self._bitacora.leer(tarea.id)
+        return actual.estado is tarea.estado and _vuelta(actual) == _vuelta(tarea)
+
     def _encargo(self, tarea: Tarea) -> Encargo:
         entregas = sum(
             e.tipo is Tipo.CODIGO_ENTREGADO
@@ -249,6 +269,10 @@ class OrquestadorLangGraph:
             plan=self._bitacora.leer_texto(tarea.plan) if tarea.plan else "",
             comentario=_pendiente(tarea),
             intento=entregas + (tarea.estado is Estado.PROGRAMANDO),
+            archivos=tarea.archivos,
+            costo_restante=tarea.limites.costo - tarea.costo,
+            segundos_restantes=tarea.limites.segundos - tarea.segundos,
+            sigue=lambda: self._sigue(tarea),
         )
 
 

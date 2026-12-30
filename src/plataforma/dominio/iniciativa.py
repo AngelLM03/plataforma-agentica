@@ -17,6 +17,7 @@ class Iniciativa:
     id: str
     nombre: str
     repo: str
+    imagen: str = ""  # El contenedor donde se compila y prueba.
 
     def __post_init__(self) -> None:
         if not _ID.fullmatch(self.id):

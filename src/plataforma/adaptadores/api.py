@@ -7,7 +7,6 @@ import asyncio
 import json
 import time
 from collections.abc import AsyncIterator, Callable
-from dataclasses import asdict
 from hmac import compare_digest
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -102,7 +101,7 @@ def crear_api(
 
     @api.get("/api/iniciativas")
     def listar_iniciativas() -> list[dict[str, str]]:
-        return [asdict(i) for i in iniciativas.todas()]
+        return [{"id": i.id, "nombre": i.nombre, "repo": i.repo} for i in iniciativas.todas()]
 
     @api.get("/api/tareas")
     def listar() -> list[dict[str, str]]:

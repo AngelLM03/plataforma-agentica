@@ -12,7 +12,7 @@ from .modelo import (
     Tipo,
     huella,
 )
-from .plan import Plan
+from .plan import Plan, rechazo_de_cambio
 from .tarea import Tarea
 
 __all__ = [
@@ -28,4 +28,5 @@ __all__ = [
     "Tarea",
     "Tipo",
     "huella",
+    "rechazo_de_cambio",
 ]

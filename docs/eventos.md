@@ -25,7 +25,7 @@ Mientras no hay avisos, la plataforma envía una señal cada 5 segundos. Si pasa
 |---|---|
 | `agente.inicio` | `agente`, `ejecucion` |
 | `agente.nota` | Además, `texto`: qué hace en ese momento, hasta 500 caracteres |
-| `agente.fin` | Además, `resultado` (`bien`, `con_hallazgos` o `error`), `detalle`, `segundos`, `costo` |
+| `agente.fin` | Además, `resultado` (`bien`, `con_hallazgos`, `error` o `interrumpido`), `detalle`, `segundos`, `costo` |
 
 `ejecucion` une los avisos de un mismo trabajo. Si el proceso se cierra de golpe, puede faltar `agente.fin`. Un `error` publica solo su tipo, nunca el mensaje.
 

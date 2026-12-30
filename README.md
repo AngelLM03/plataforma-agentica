@@ -63,4 +63,16 @@ python -m plataforma
 
 Al iniciar muestra una dirección con una clave nueva; ábrela en el navegador. Quien llame a la API sin la pantalla envía la clave en `Authorization: Bearer <clave>`. Para usar siempre la misma, define `PLATAFORMA_CLAVE`. Los datos se guardan en `.datos/`.
 
+## Agentes reales
+
+Por omisión trabaja un agente simulado, sin costo. Para usar Claude hacen falta Docker, git y una sesión iniciada en Claude Code en esta computadora:
+
+```bash
+python -m pip install -e ".[claude]"
+docker build -t taller-dotnet10 talleres/dotnet10
+PLATAFORMA_EJECUTOR=claude python -m plataforma
+```
+
+En PowerShell, primero `$env:PLATAFORMA_EJECUTOR = "claude"` y después `python -m plataforma`. Con `PLATAFORMA_MODELO` se elige el modelo. Consume tu plan de Claude, y el costo que muestra la sala es una estimación. Nada se sube a GitHub: cada entrega queda en `.datos/repos/`, en la rama `agente/<tarea>`.
+
 Los agentes solo trabajan en los repositorios de `iniciativas.toml`. Para usar una lista privada, define `PLATAFORMA_INICIATIVAS` con la ruta de otro archivo.
