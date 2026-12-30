@@ -1,4 +1,5 @@
 import json
+import mimetypes
 import socket
 import sqlite3
 import threading
@@ -290,3 +291,17 @@ def test_cada_tarea_dice_en_que_repo_se_trabaja(tmp_path: Path) -> None:
         assert ajena.status_code == 404
     finally:
         s.cerrar()
+
+
+def test_la_pantalla_carga_aunque_windows_confunda_los_tipos(tmp_path: Path, sala: Sala) -> None:
+    (tmp_path / "web").mkdir()
+    for nombre in ("a.js", "a.css", "a.woff2"):
+        (tmp_path / "web" / nombre).write_text("x", encoding="utf-8")
+    for extension in (".js", ".css", ".woff2"):
+        mimetypes.add_type("text/plain", extension)  # Así puede venir del registro de Windows.
+    api = crear_api(
+        sala.servicio, sala.bitacora, sala.bitacora, SoloTienda(), CLAVE, tmp_path / "web"
+    )
+    cliente = TestClient(api, base_url="http://127.0.0.1")
+    tipos = [cliente.get(f"/a.{e}").headers["content-type"] for e in ("js", "css", "woff2")]
+    assert [t.split(";")[0] for t in tipos] == ["text/javascript", "text/css", "font/woff2"]

@@ -5,6 +5,7 @@ Quien tiene la clave actúa como la persona dueña. Los agentes nunca reciben es
 
 import asyncio
 import json
+import mimetypes
 import time
 from collections.abc import AsyncIterator, Callable
 from hmac import compare_digest
@@ -34,6 +35,8 @@ PERSONA = Actor(Clase.PERSONA, "persona-duena")
 _LATIDO = 5.0
 _CONSULTA = 0.2
 _WEB = Path(__file__).parents[1] / "web"
+# Windows puede tener otros en su registro, y el navegador rechazaría los archivos.
+_TIPOS = {".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2"}
 _PROTECCIONES = {
     "Content-Security-Policy": (
         "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
@@ -159,6 +162,8 @@ def crear_api(
 
     # La pantalla no contiene datos: sin la clave solo muestra la entrada.
     if web.is_dir():
+        for extension, tipo in _TIPOS.items():
+            mimetypes.add_type(tipo, extension)
         api.mount("/", StaticFiles(directory=web, html=True))
     return api
 
