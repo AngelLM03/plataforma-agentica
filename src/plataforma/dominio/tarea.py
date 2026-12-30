@@ -23,10 +23,13 @@ from .modelo import (
     Tipo,
     huella,
 )
+from .plan import Plan, rechazo_de_cambio
 
 TRABAJANDO = frozenset({Estado.PLANEANDO, Estado.PROGRAMANDO, Estado.VERIFICANDO})
 CERRADA = frozenset({Estado.INTEGRADA, Estado.CANCELADA})
 REGLAS = Actor(Clase.SISTEMA, "reglas")
+PLANIFICADOR = "planificador"
+PROGRAMADOR = "programador"
 
 
 @dataclass(frozen=True)
@@ -40,6 +43,7 @@ class Tarea:
     limites: Limites = field(default_factory=Limites)
     historia: str = ""
     plan: str | None = None
+    archivos: tuple[str, ...] = ()
     commit: str | None = None
     fallos: int = 0
     segundos: int = 0
@@ -156,22 +160,34 @@ class Tarea:
 
     # Trabajo de agentes y del sistema
 
-    def entregar_plan(self, plan: str, *, actor: Actor, clave: str, momento: datetime) -> "Tarea":
+    # Lo que un agente entrega mal no es un error del sistema: queda registrado, cuenta como
+    # fallo y le vuelve a tocar.
+
+    def entregar_plan(self, plan: Plan, *, actor: Actor, clave: str, momento: datetime) -> "Tarea":
         if self._repetida(clave, Tipo.PLAN_ENTREGADO, actor):
             return self
-        self._exigir(actor, Clase.AGENTE, Estado.PLANEANDO)
-        if not plan.strip():
-            raise ReglaIncumplida("El plan está vacío")
-        return self._registrar(Tipo.PLAN_ENTREGADO, actor, clave, momento, {"plan": huella(plan)})
+        self._exigir(actor, Clase.AGENTE, Estado.PLANEANDO, solo=PLANIFICADOR)
+        if detalle := plan.rechazo():
+            return self._rechazar(detalle, actor, clave, momento)
+        datos = {"plan": huella(plan.completo), "archivos": "\n".join(plan.archivos)}
+        return self._registrar(Tipo.PLAN_ENTREGADO, actor, clave, momento, datos)
 
     def entregar_codigo(
-        self, commit: str, *, actor: Actor, clave: str, momento: datetime
+        self,
+        commit: str,
+        archivos: tuple[str, ...],
+        *,
+        actor: Actor,
+        clave: str,
+        momento: datetime,
     ) -> "Tarea":
+        """`archivos` son los que cambian respecto a `main`, calculados fuera del agente."""
         if self._repetida(clave, Tipo.CODIGO_ENTREGADO, actor):
             return self
-        self._exigir(actor, Clase.AGENTE, Estado.PROGRAMANDO)
-        if not commit.strip():
-            raise ReglaIncumplida("Falta el commit")
+        self._exigir(actor, Clase.AGENTE, Estado.PROGRAMANDO, solo=PROGRAMADOR)
+        detalle = rechazo_de_cambio(archivos, self.archivos) if commit.strip() else "Falta commit"
+        if detalle:
+            return self._rechazar(detalle, actor, clave, momento)
         return self._registrar(Tipo.CODIGO_ENTREGADO, actor, clave, momento, {"commit": commit})
 
     def registrar_verificacion(
@@ -202,13 +218,20 @@ class Tarea:
         previo = next((e for e in self.eventos if e.clave == clave), None)
         if previo is None:
             return False
+        entrega = tipo in (Tipo.PLAN_ENTREGADO, Tipo.CODIGO_ENTREGADO)
+        if entrega and previo.tipo is Tipo.ENTREGA_RECHAZADA and previo.actor == actor:
+            return True
         if previo.tipo is not tipo or previo.actor != actor:
             raise ReglaIncumplida("Esa clave ya se usó para otra orden")
         return True
 
-    def _exigir(self, actor: Actor, clase: Clase, *estados: Estado) -> None:
-        if actor.clase is not clase:
-            raise ReglaIncumplida(f"Esta orden solo la puede dar: {clase}")
+    def _rechazar(self, detalle: str, actor: Actor, clave: str, momento: datetime) -> "Tarea":
+        datos = {"detalle": detalle}
+        return self._registrar(Tipo.ENTREGA_RECHAZADA, actor, clave, momento, datos)
+
+    def _exigir(self, actor: Actor, clase: Clase, *estados: Estado, solo: str = "") -> None:
+        if actor.clase is not clase or (solo and actor.id != solo):
+            raise ReglaIncumplida(f"Esta orden solo la puede dar: {solo or clase}")
         if self.estado not in estados:
             raise ReglaIncumplida(f"No se puede hacer en el estado: {self.estado}")
 
@@ -266,15 +289,18 @@ class Tarea:
             case Tipo.HISTORIA_APROBADA:
                 return replace(t, estado=Estado.PLANEANDO)
             case Tipo.PLAN_ENTREGADO:
-                return replace(t, estado=Estado.PLAN_POR_APROBAR, plan=d["plan"])
+                archivos = tuple(filter(None, d.get("archivos", "").split("\n")))
+                return replace(t, estado=Estado.PLAN_POR_APROBAR, plan=d["plan"], archivos=archivos)
             case Tipo.PLAN_APROBADO:
                 return replace(t, estado=Estado.PROGRAMANDO)
             case Tipo.CAMBIOS_PEDIDOS:
                 if t.estado is Estado.PLAN_POR_APROBAR:
-                    return replace(t, estado=Estado.PLANEANDO, plan=None)
+                    return replace(t, estado=Estado.PLANEANDO, plan=None, archivos=())
                 return replace(t, estado=Estado.PROGRAMANDO, commit=None)
             case Tipo.CODIGO_ENTREGADO:
                 return replace(t, estado=Estado.VERIFICANDO, commit=d["commit"])
+            case Tipo.ENTREGA_RECHAZADA:
+                return replace(t, fallos=t.fallos + 1)
             case Tipo.VERIFICACION_REGISTRADA:
                 if d["paso"] == "si":
                     return replace(t, estado=Estado.PR_POR_APROBAR)
@@ -291,6 +317,7 @@ class Tarea:
                     estado=Estado.PLANEANDO,
                     limites=_leer(d),
                     plan=None,
+                    archivos=(),
                     commit=None,
                     fallos=0,
                 )

@@ -101,7 +101,7 @@ function Decision({ vista, detalle, decidir }: Pick<Props, "vista" | "detalle" |
       ) : (
         <p className="texto">{texto ?? "Cargando el contenido"}</p>
       )}
-      {actual?.repo && <p className="repo">Los agentes trabajarán en {actual.repo}</p>}
+      {actual?.repo && <p className="repo">{paso === "pr" ? "El cambio entra a" : "Los agentes trabajarán en"} {actual.repo}</p>}
       {decidir ? (
         <>
           {paso !== "historia" && (

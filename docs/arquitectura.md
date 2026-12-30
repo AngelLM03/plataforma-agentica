@@ -31,6 +31,8 @@ stateDiagram-v2
   Planeando --> PlanPorAprobar
   PlanPorAprobar --> Planeando: pide cambios
   PlanPorAprobar --> Programando: aprueba
+  Planeando --> Planeando: plan rechazado
+  Programando --> Programando: entrega rechazada
   Programando --> Verificando
   Verificando --> Programando: falla y quedan intentos
   Verificando --> Bloqueada: sin intentos
@@ -46,6 +48,9 @@ Desde cualquier estado activo, la persona puede cancelar. Llegar a un límite de
 
 - Una aprobación se liga a la huella exacta de lo aprobado. Si el plan o el commit cambian, deja de valer.
 - Solo una persona aprueba. Una identidad de agente se rechaza.
+- El plan incluye los archivos que se pueden cambiar. La persona los aprueba junto con el texto.
+- Una entrega fuera de esa lista se rechaza, cuenta como fallo y vuelve al agente con la razón.
+- Ningún plan puede tocar `.github/`, `.claude/`, `AGENTS.md`, `CLAUDE.md` ni otros controles del repositorio.
 - Un evento repetido no crea otra ejecución ni otro PR.
 - Cada transición guarda quién, cuándo y por qué.
 

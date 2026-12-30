@@ -24,11 +24,13 @@ class EjecutorSimulado:
     def planear(self, encargo: Encargo) -> Entrega:
         self._contar(encargo, "Lee la historia", "Busca riesgos", "Escribe el plan")
         nota = f"\nAtiende: {encargo.comentario}" if encargo.comentario else ""
-        return Entrega(f"Plan para: {encargo.historia}{nota}", self._consumo)
+        return Entrega(f"Plan para: {encargo.historia}{nota}", self._consumo, ("src/", "tests/"))
 
     def programar(self, encargo: Encargo) -> Entrega:
         self._contar(encargo, "Crea la rama", "Escribe las pruebas", "Escribe el código")
-        return Entrega(f"simulado-{encargo.tarea}-{encargo.intento}", self._consumo)
+        return Entrega(
+            f"simulado-{encargo.tarea}-{encargo.intento}", self._consumo, ("src/ejemplo.py",)
+        )
 
     def probar(self, encargo: Encargo, commit: str) -> Informe:
         self._contar(encargo, "Prepara el entorno", "Ejecuta las pruebas")

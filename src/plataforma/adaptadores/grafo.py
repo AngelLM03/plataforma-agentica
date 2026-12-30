@@ -8,6 +8,7 @@ inesperado no salta reglas ni duplica entregas.
 import operator
 from collections.abc import Callable
 from dataclasses import replace
+from functools import partial
 from typing import Annotated, Any, TypedDict
 from uuid import uuid4
 
@@ -25,7 +26,7 @@ from plataforma.aplicacion.puertos import (
     Publicaciones,
 )
 from plataforma.aplicacion.servicio import ahora, cambiar
-from plataforma.dominio import Actor, Clase, Estado, Tarea, Tipo
+from plataforma.dominio import Actor, Clase, Estado, Plan, Tarea, Tipo
 
 _SISTEMA = Actor(Clase.SISTEMA, "orquestador")
 
@@ -101,15 +102,19 @@ class OrquestadorLangGraph:
         tarea = self._bitacora.leer(state["tarea"])
         if tarea.estado is Estado.PLANEANDO:
             entrega = self._trabajar(tarea, "planificador", self._ejecutor.planear)
-            self._bitacora.guardar_texto(entrega.contenido)
-            self._entregar(tarea, "planificador", entrega, Tarea.entregar_plan)
+            plan = Plan(entrega.contenido, entrega.archivos)
+            self._bitacora.guardar_texto(plan.completo)
+            self._entregar(tarea, "planificador", entrega, partial(Tarea.entregar_plan, plan=plan))
         return {}
 
     def _programar(self, state: Memoria) -> dict[str, Any]:
         tarea = self._bitacora.leer(state["tarea"])
         if tarea.estado is Estado.PROGRAMANDO:
             entrega = self._trabajar(tarea, "programador", self._ejecutor.programar)
-            self._entregar(tarea, "programador", entrega, Tarea.entregar_codigo)
+            cambio = partial(
+                Tarea.entregar_codigo, commit=entrega.contenido, archivos=entrega.archivos
+            )
+            self._entregar(tarea, "programador", entrega, cambio)
         return {}
 
     def _probar(self, state: Memoria) -> dict[str, Any]:
@@ -211,7 +216,6 @@ class OrquestadorLangGraph:
                 return t
             return orden(
                 t,
-                entrega.contenido,
                 actor=Actor(Clase.AGENTE, agente),
                 clave=f"entrega/{len(t.eventos)}",
                 momento=ahora(),
@@ -233,16 +237,31 @@ class OrquestadorLangGraph:
         )
 
     def _encargo(self, tarea: Tarea) -> Encargo:
-        comentarios = [e.datos["comentario"] for e in tarea.eventos if "comentario" in e.datos]
-        entregas = sum(e.tipo is Tipo.CODIGO_ENTREGADO for e in tarea.eventos)
+        entregas = sum(
+            e.tipo is Tipo.CODIGO_ENTREGADO
+            or (e.tipo is Tipo.ENTREGA_RECHAZADA and e.actor.id == "programador")
+            for e in tarea.eventos
+        )
         return Encargo(
             tarea=tarea.codigo,
             repo=tarea.repo,
             historia=self._bitacora.leer_texto(tarea.historia),
             plan=self._bitacora.leer_texto(tarea.plan) if tarea.plan else "",
-            comentario=comentarios[-1] if comentarios else "",
+            comentario=_pendiente(tarea),
             intento=entregas + (tarea.estado is Estado.PROGRAMANDO),
         )
+
+
+def _pendiente(tarea: Tarea) -> str:
+    """Lo que el agente debe atender en esta vuelta. Aprobar el plan cierra lo anterior."""
+    for e in reversed(tarea.eventos):
+        if e.tipo is Tipo.PLAN_APROBADO:
+            break
+        if e.tipo is Tipo.CAMBIOS_PEDIDOS:
+            return e.datos["comentario"]
+        if e.tipo is Tipo.ENTREGA_RECHAZADA or e.datos.get("paso") == "no":
+            return e.datos["detalle"]
+    return ""
 
 
 def _vuelta(tarea: Tarea) -> int:

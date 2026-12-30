@@ -97,6 +97,18 @@ describe("casos difíciles", () => {
     expect(v.hechos.at(-1)).toMatchObject({ paso: "plan", texto: "Cancelas la tarea" });
   });
 
+  it("explica por qué se rechazó una entrega", () => {
+    const v = ver(
+      aviso(1, "tarea.entrega_rechazada", {
+        estado: "programando",
+        actor: "programador",
+        detalle: "Cambió archivos fuera del plan: 'src/pagos.py'",
+      }),
+    );
+    expect(v.hechos.at(-1)).toMatchObject({ paso: "programador", alerta: true });
+    expect(v.hechos.at(-1)?.texto).toContain("src/pagos.py");
+  });
+
   it("ignora lo que no conoce", () => {
     const v = ver(
       aviso(1, "tarea.creada", { estado: "lista" }),

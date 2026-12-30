@@ -33,6 +33,8 @@ Mientras no hay avisos, la plataforma envía una señal cada 5 segundos. Si pasa
 
 El tipo es `tarea.` más el evento del dominio, por ejemplo `tarea.plan_entregado`. Los datos describen cómo quedó la tarea: `estado`, `plan`, `commit`, `costo`, `segundos`, `fallos`, `clase_actor` y `actor`. Según el evento, también `comentario`, `detalle`, `motivo` o `paso`. `tarea.creada` incluye `iniciativa` y `repo`.
 
+`tarea.entrega_rechazada` indica que un agente entregó algo que las reglas no aceptan. `actor` dice cuál y `detalle` la razón.
+
 La actividad es informativa. Solo los cambios de la tarea dicen qué está aprobado.
 
 ## Reglas para quien lee
