@@ -41,6 +41,12 @@ HERRAMIENTAS = {
     "revisor": _LEER,
 }
 _VUELTAS = {"planificador": 40, "programador": 120, "pruebas": 80, "seguridad": 60, "revisor": 40}
+_AHORA = """\
+La persona ya aprobó esta historia en la plataforma y también el plan, si aparece arriba. No
+vuelvas a pedir esa aprobación. La plataforma crea la rama, el commit y el PR: no los incluyas en
+el plan ni intentes hacerlos. Lo demás de las reglas del repositorio sí te aplica.
+
+Trabaja con las herramientas y responde con tu entrega."""
 _FINALES = {
     "error_max_turns": "Llegó al límite de vueltas",
     "error_max_budget_usd": "Llegó al límite de gasto",
@@ -137,13 +143,14 @@ class EjecutorClaude:
             datos, costo = asyncio.run(
                 self._conversar(agente, encargo, taller, _pedido(encargo, base, cambio))
             )
-            final = taller.arbol() if agente == "programador" else {}
-        except TallerRoto as error:
-            gasto = Consumo(round(time.monotonic() - inicio), Decimal(0))
-            raise NoTermino("El contenedor dejó de responder", gasto) from error
+            gasto = Consumo(round(time.monotonic() - inicio), costo)
+            try:
+                final = taller.arbol() if agente == "programador" else {}
+            except TallerRoto as error:
+                raise NoTermino("No se pudo leer el trabajo del contenedor", gasto) from error
         finally:
             taller.cerrar()
-        return datos, Consumo(round(time.monotonic() - inicio), costo), final
+        return datos, gasto, final
 
     async def _conversar(
         self, agente: str, encargo: Encargo, taller: Taller, pedido: str
@@ -257,7 +264,7 @@ def _pedido(encargo: Encargo, base: Arbol, cambio: str) -> str:
         "cambio por revisar": _acortar(cambio),
     }
     texto = "\n\n".join(f"# {k.capitalize()}\n\n{v}" for k, v in partes.items() if v.strip())
-    return f"{texto}\n\n# Ahora\n\nTrabaja con las herramientas y responde con tu entrega."
+    return f"{texto}\n\n# Ahora\n\n{_AHORA}"
 
 
 def _acortar(texto: str, maximo: int = 60_000) -> str:
@@ -272,8 +279,10 @@ def _herramientas(agente: str, encargo: Encargo, taller: Taller) -> list[SdkMcpT
         return _numerar(taller.leer(_ruta(a["ruta"])), int(a.get("desde", 1)))
 
     def listar(a: dict[str, Any]) -> str:
-        encargo.avisar(f"Mira {a['carpeta'] or 'el proyecto'}")
-        carpeta = _comillas(f"./{_ruta(a['carpeta'])}" if a["carpeta"] else ".")
+        pedida = str(a.get("carpeta", "")).strip(" \"'").removeprefix("./").strip("/")
+        pedida = "" if pedida == "." else _ruta(pedida)
+        encargo.avisar(f"Mira {pedida or 'el proyecto'}")
+        carpeta = _comillas(f"./{pedida}" if pedida else ".")
         return taller.ejecutar(
             f"find {carpeta} -path '*/.git' -prune -o -type f -print | sort | head -500", 30
         ).salida
@@ -287,6 +296,7 @@ def _herramientas(agente: str, encargo: Encargo, taller: Taller) -> list[SdkMcpT
 
     def cambiable(ruta: str) -> str:
         if rechazo := rechazo_de_cambio((ruta,), encargo.archivos):
+            encargo.avisar(f"Se le negó cambiar {ruta}")
             raise ValueError(f"{rechazo}. Si hace falta, detente y dilo en tu entrega")
         return ruta
 
@@ -311,9 +321,9 @@ def _herramientas(agente: str, encargo: Encargo, taller: Taller) -> list[SdkMcpT
     texto, numero = {"type": "string"}, {"type": "integer"}
     todas: dict[str, tuple[str, dict[str, Any], list[str], Callable[[dict[str, Any]], str]]] = {
         "listar": (
-            "Lista los archivos de una carpeta. Vacío es la raíz.",
+            "Lista los archivos de una carpeta. Sin carpeta, lista todo el proyecto.",
             {"carpeta": texto},
-            ["carpeta"],
+            [],
             listar,
         ),
         "leer": (
@@ -341,7 +351,7 @@ def _herramientas(agente: str, encargo: Encargo, taller: Taller) -> list[SdkMcpT
             borrar,
         ),
         "ejecutar": (
-            "Ejecuta un comando de sh en la raíz del proyecto. No hay red.",
+            "Ejecuta un comando en la raíz del proyecto. Es sh de Linux, no PowerShell. Sin red.",
             {"comando": texto, "segundos": numero},
             ["comando"],
             ejecutar,

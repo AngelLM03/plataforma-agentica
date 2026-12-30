@@ -18,7 +18,7 @@ from claude_agent_sdk import ClaudeAgentOptions, ResultMessage
 from plataforma.adaptadores import claude, respuestas
 from plataforma.adaptadores.claude import HERRAMIENTAS, EjecutorClaude
 from plataforma.adaptadores.repositorio_git import ENLACE, Archivo, RepositorioGit
-from plataforma.adaptadores.taller_docker import Resultado
+from plataforma.adaptadores.taller_docker import Resultado, TallerRoto
 from plataforma.aplicacion.puertos import Encargo, NoTermino
 
 SKILLS = Path(__file__).parents[2] / "skills"
@@ -198,6 +198,7 @@ def test_los_archivos_cambiados_los_calcula_git(mundo: Mundo) -> None:
     assert mundo.dichos[3][1] == "1\ta = 1"
     assert mundo.repo.arbol(entrega.contenido)["src/buscar.py"].contenido == b"b\n"
     assert "Escribe src/buscar.py" in mundo.avisos
+    assert "Se le negó cambiar src/pagos.py" in mundo.avisos
 
 
 def test_un_comando_que_escribe_fuera_del_plan_se_nota(
@@ -219,6 +220,28 @@ def test_la_segunda_vuelta_parte_de_la_primera(mundo: Mundo) -> None:
     entrega = mundo.ejecutor.programar(replace(mundo.encargo, comentario="Falla 1 prueba"))
     assert set(entrega.archivos) == {"tests/t.py", "src/buscar.py"}
     assert "Falla 1 prueba" in mundo.pedido
+
+
+def test_si_falla_leer_el_trabajo_tambien_se_cobra(
+    mundo: Mundo, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def falla(_: TallerFalso) -> dict[str, Archivo]:
+        raise TallerRoto("código 1")
+
+    monkeypatch.setattr(TallerFalso, "arbol", falla)
+    with pytest.raises(NoTermino, match="leer el trabajo") as fallo:
+        mundo.ejecutor.programar(mundo.encargo)
+    assert fallo.value.consumo.costo == Decimal("0.12")
+
+
+@pytest.mark.parametrize("carpeta", [{}, {"carpeta": ""}, {"carpeta": '""'}, {"carpeta": "."}])
+def test_listar_la_raiz_acepta_las_formas_que_usa_claude(
+    mundo: Mundo, carpeta: dict[str, str]
+) -> None:
+    mundo.usos = [("listar", carpeta), ("listar", {"carpeta": "./src/"})]
+    mundo.ejecutor.programar(mundo.encargo)
+    assert mundo.avisos == ["Mira el proyecto", "Mira src"]
+    assert mundo.talleres[0].comandos[0].startswith("find '.' ")
 
 
 def test_un_enlace_simbolico_no_se_guarda(mundo: Mundo, monkeypatch: pytest.MonkeyPatch) -> None:

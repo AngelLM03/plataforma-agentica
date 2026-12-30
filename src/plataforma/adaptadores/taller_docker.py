@@ -103,8 +103,6 @@ class TallerDocker:
 
     def arbol(self) -> dict[str, Archivo]:
         """Los archivos como quedaron, sin escribirlos en esta computadora."""
-        arbol: dict[str, Archivo] = {}
-        total = 0
         orden = ("tar", "-cf", "-", "--hard-dereference", "-C", _CARPETA, ".")
         with subprocess.Popen(
             ["docker", "exec", self._nombre, *orden],
@@ -113,28 +111,15 @@ class TallerDocker:
         ) as proceso:
             assert proceso.stdout
             try:
-                with tarfile.open(fileobj=proceso.stdout, mode="r|") as paquete:
-                    for m in paquete:
-                        total += m.size
-                        if total > _MAX_BYTES or len(arbol) >= _MAX_ARCHIVOS:
-                            raise TallerRoto("El trabajo ocupa demasiado")
-                        if m.isdir():
-                            continue
-                        ruta = m.name.removeprefix("./")
-                        if m.issym():
-                            arbol[ruta] = Archivo(m.linkname.encode(), ENLACE)
-                        elif m.isreg() and (datos := paquete.extractfile(m)):
-                            modo = "100755" if m.mode & 0o100 else "100644"
-                            arbol[ruta] = Archivo(datos.read(), modo)
-                        else:
-                            raise TallerRoto(f"Hay un archivo especial: {ruta!r}")
+                arbol = _desempacar(proceso.stdout)
             except tarfile.TarError as error:
+                proceso.kill()
                 raise TallerRoto("No se pudieron leer los archivos") from error
             except TallerRoto:
                 proceso.kill()
                 raise
         if proceso.returncode:
-            raise TallerRoto("No se pudieron leer los archivos")
+            raise TallerRoto(f"Leer los archivos terminó con código {proceso.returncode}")
         return arbol
 
     def _dentro(self, *orden: str, entrada: bytes = b"") -> bytes:
@@ -178,6 +163,29 @@ def _empacar(arbol: Arbol) -> bytes:
                 m.mode = 0o755 if archivo.modo == "100755" else 0o644
                 paquete.addfile(m, io.BytesIO(archivo.contenido))
     return memoria.getvalue()
+
+
+def _desempacar(flujo: IO[bytes]) -> dict[str, Archivo]:
+    arbol: dict[str, Archivo] = {}
+    total = 0
+    with tarfile.open(fileobj=flujo, mode="r|") as paquete:
+        for m in paquete:
+            total += m.size
+            if total > _MAX_BYTES or len(arbol) >= _MAX_ARCHIVOS:
+                raise TallerRoto("El trabajo ocupa demasiado")
+            if m.isdir():
+                continue
+            ruta = m.name.removeprefix("./")
+            if m.issym():
+                arbol[ruta] = Archivo(m.linkname.encode(), ENLACE)
+            elif m.isreg() and (datos := paquete.extractfile(m)):
+                modo = "100755" if m.mode & 0o100 else "100644"
+                arbol[ruta] = Archivo(datos.read(), modo)
+            else:
+                raise TallerRoto(f"Hay un archivo especial: {ruta!r}")
+    while flujo.read(65536):  # tar rellena al final. Si no se lee, en Windows docker falla.
+        pass
+    return arbol
 
 
 def _recortar(flujo: IO[bytes]) -> str:

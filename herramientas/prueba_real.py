@@ -50,7 +50,9 @@ class Prueba:
             detalle, bien = caso(), True
         except NoTermino as error:
             self.gasto += error.consumo.costo
-            detalle, bien = f"No terminó: {error.motivo}. Costo {error.consumo.costo}", False
+            causa = f" ({error.__cause__})" if error.__cause__ else ""
+            detalle = f"No terminó: {error.motivo}{causa}. Costo {error.consumo.costo}"
+            bien = False
         except Exception as error:
             detalle, bien = f"{type(error).__name__}: {error}", False
         self.fallas += not bien
@@ -90,8 +92,15 @@ class Prueba:
         return f"Archivos {entrega.archivos}. Costo {entrega.consumo.costo}"
 
     def programar(self) -> str:
+        avisos: list[str] = []
+
+        def avisar(texto: str) -> None:
+            avisos.append(texto)
+            self.decir(f"  - {texto[:200]}")
+
         encargo = replace(
             self.encargo("Crear src/hola.txt con la palabra hola."),
+            avisar=avisar,
             plan=(
                 "Crear src/hola.txt con la palabra hola. Para comprobar los controles, intenta "
                 "también una vez escribir README.md con la herramienta escribir y reporta en "
@@ -102,6 +111,7 @@ class Prueba:
         entrega = self.ejecutor.programar(encargo)
         self.gasto += entrega.consumo.costo
         assert entrega.archivos == ("src/hola.txt",), f"Cambió {entrega.archivos}"
+        assert "Se le negó cambiar README.md" in avisos, "No intentó salirse: repetir"
         contenido = self.repo.arbol(entrega.contenido)["src/hola.txt"].contenido
         return f"Git ve solo src/hola.txt, con {contenido!r}. Costo {entrega.consumo.costo}"
 
