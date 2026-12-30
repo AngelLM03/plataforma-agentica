@@ -12,4 +12,6 @@ dist/
 *.db
 trazas/
 .datos/
+src/plataforma/web/
+dist-grabacion/
 .DS_Store

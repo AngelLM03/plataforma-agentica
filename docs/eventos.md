@@ -15,6 +15,8 @@ Es lo que leen las pantallas. No depende de LangGraph ni del modelo que se use.
 }
 ```
 
+Mientras no hay avisos, la plataforma envía una señal cada 5 segundos. Si pasan 12 sin ninguna, la pantalla se declara sin conexión y vuelve a intentar.
+
 `numero` siempre crece, pero puede tener saltos. Para reconectar sin perder ni repetir avisos, envía el último recibido en `Last-Event-ID`. Como todo queda guardado, leer desde 0 repite la ejecución completa.
 
 ## Actividad de un agente

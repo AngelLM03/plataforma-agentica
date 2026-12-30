@@ -30,9 +30,15 @@ def main() -> None:
     servicio = Servicio(bitacora, fondo)
     servicio.retomar()
     if "PLATAFORMA_CLAVE" not in os.environ:
-        print(f"Clave de esta sesión: {clave}")
+        print(f"Abre la sala: http://127.0.0.1:8765/#clave={clave}", flush=True)
     try:
-        uvicorn.run(crear_api(servicio, bitacora, bitacora, clave), host="127.0.0.1", port=8765)
+        # Una sala abierta mantiene su transmisión: sin este tope, el cierre esperaría para siempre.
+        uvicorn.run(
+            crear_api(servicio, bitacora, bitacora, clave),
+            host="127.0.0.1",
+            port=8765,
+            timeout_graceful_shutdown=1,
+        )
     finally:
         fondo.cerrar()
         pausas.close()

@@ -1,0 +1,734 @@
+{
+ "detalle": {
+  "id": "HU-01",
+  "estado": "integrada",
+  "fallos": "1",
+  "segundos": "240",
+  "costo": "0.40",
+  "costo_maximo": "2.00",
+  "historia": "bd7121c3f277ef20197fc97618f4835c4c83d41436fdcfe305756cba13e8f773",
+  "historia_texto": "Crear y consultar una tarea\n\nComo usuario quiero guardar una tarea y recuperarla por su identificador.\n\nCriterios:\n- Guardarla devuelve un identificador.\n- Consultarla devuelve los mismos datos.\n- Un título vacío se rechaza.",
+  "plan": "8c4cb7169237f1aeb8796b8198d03b312545a6d2d19cf395a9bf670114d2449e",
+  "plan_texto": "Plan para: Crear y consultar una tarea\n\nComo usuario quiero guardar una tarea y recuperarla por su identificador.\n\nCriterios:\n- Guardarla devuelve un identificador.\n- Consultarla devuelve los mismos datos.\n- Un título vacío se rechaza.",
+  "commit": "simulado-HU-01-2"
+ },
+ "avisos": [
+  {
+   "v": 1,
+   "numero": 1,
+   "tarea": "HU-01",
+   "tipo": "tarea.creada",
+   "momento": "2026-12-30T20:25:15.372544+00:00",
+   "datos": {
+    "estado": "lista",
+    "clase_actor": "persona",
+    "actor": "persona-duena",
+    "costo": "0",
+    "segundos": "0",
+    "fallos": "0",
+    "plan": "",
+    "commit": ""
+   }
+  },
+  {
+   "v": 1,
+   "numero": 2,
+   "tarea": "HU-01",
+   "tipo": "tarea.historia_aprobada",
+   "momento": "2026-12-30T20:25:17.981180+00:00",
+   "datos": {
+    "estado": "planeando",
+    "clase_actor": "persona",
+    "actor": "persona-duena",
+    "costo": "0",
+    "segundos": "0",
+    "fallos": "0",
+    "plan": "",
+    "commit": ""
+   }
+  },
+  {
+   "v": 1,
+   "numero": 3,
+   "tarea": "HU-01",
+   "tipo": "agente.inicio",
+   "momento": "2026-12-30T20:25:17.993423+00:00",
+   "datos": {
+    "agente": "planificador",
+    "ejecucion": "235e837b787b4b5d9d7073d992298e58"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 4,
+   "tarea": "HU-01",
+   "tipo": "agente.nota",
+   "momento": "2026-12-30T20:25:17.994689+00:00",
+   "datos": {
+    "agente": "planificador",
+    "ejecucion": "235e837b787b4b5d9d7073d992298e58",
+    "texto": "Lee la historia"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 5,
+   "tarea": "HU-01",
+   "tipo": "agente.nota",
+   "momento": "2026-12-30T20:25:19.495821+00:00",
+   "datos": {
+    "agente": "planificador",
+    "ejecucion": "235e837b787b4b5d9d7073d992298e58",
+    "texto": "Busca riesgos"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 6,
+   "tarea": "HU-01",
+   "tipo": "agente.nota",
+   "momento": "2026-12-30T20:25:20.997271+00:00",
+   "datos": {
+    "agente": "planificador",
+    "ejecucion": "235e837b787b4b5d9d7073d992298e58",
+    "texto": "Escribe el plan"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 7,
+   "tarea": "HU-01",
+   "tipo": "agente.fin",
+   "momento": "2026-12-30T20:25:22.499335+00:00",
+   "datos": {
+    "agente": "planificador",
+    "ejecucion": "235e837b787b4b5d9d7073d992298e58",
+    "resultado": "bien",
+    "detalle": "",
+    "segundos": "30",
+    "costo": "0.05"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 8,
+   "tarea": "HU-01",
+   "tipo": "tarea.consumo_registrado",
+   "momento": "2026-12-30T20:25:22.501754+00:00",
+   "datos": {
+    "estado": "planeando",
+    "clase_actor": "sistema",
+    "actor": "planificador",
+    "costo": "0.05",
+    "segundos": "30",
+    "fallos": "0",
+    "plan": "",
+    "commit": ""
+   }
+  },
+  {
+   "v": 1,
+   "numero": 9,
+   "tarea": "HU-01",
+   "tipo": "tarea.plan_entregado",
+   "momento": "2026-12-30T20:25:22.503190+00:00",
+   "datos": {
+    "estado": "plan_por_aprobar",
+    "clase_actor": "agente",
+    "actor": "planificador",
+    "costo": "0.05",
+    "segundos": "30",
+    "fallos": "0",
+    "plan": "8c4cb7169237f1aeb8796b8198d03b312545a6d2d19cf395a9bf670114d2449e",
+    "commit": ""
+   }
+  },
+  {
+   "v": 1,
+   "numero": 10,
+   "tarea": "HU-01",
+   "tipo": "tarea.plan_aprobado",
+   "momento": "2026-12-30T20:25:25.244478+00:00",
+   "datos": {
+    "estado": "programando",
+    "clase_actor": "persona",
+    "actor": "persona-duena",
+    "costo": "0.05",
+    "segundos": "30",
+    "fallos": "0",
+    "plan": "8c4cb7169237f1aeb8796b8198d03b312545a6d2d19cf395a9bf670114d2449e",
+    "commit": ""
+   }
+  },
+  {
+   "v": 1,
+   "numero": 11,
+   "tarea": "HU-01",
+   "tipo": "agente.inicio",
+   "momento": "2026-12-30T20:25:25.251869+00:00",
+   "datos": {
+    "agente": "programador",
+    "ejecucion": "98405c61cd924978915e85e8a7a9f36a"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 12,
+   "tarea": "HU-01",
+   "tipo": "agente.nota",
+   "momento": "2026-12-30T20:25:25.253985+00:00",
+   "datos": {
+    "agente": "programador",
+    "ejecucion": "98405c61cd924978915e85e8a7a9f36a",
+    "texto": "Crea la rama"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 13,
+   "tarea": "HU-01",
+   "tipo": "agente.nota",
+   "momento": "2026-12-30T20:25:26.755204+00:00",
+   "datos": {
+    "agente": "programador",
+    "ejecucion": "98405c61cd924978915e85e8a7a9f36a",
+    "texto": "Escribe las pruebas"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 14,
+   "tarea": "HU-01",
+   "tipo": "agente.nota",
+   "momento": "2026-12-30T20:25:28.256678+00:00",
+   "datos": {
+    "agente": "programador",
+    "ejecucion": "98405c61cd924978915e85e8a7a9f36a",
+    "texto": "Escribe el código"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 15,
+   "tarea": "HU-01",
+   "tipo": "agente.fin",
+   "momento": "2026-12-30T20:25:29.758579+00:00",
+   "datos": {
+    "agente": "programador",
+    "ejecucion": "98405c61cd924978915e85e8a7a9f36a",
+    "resultado": "bien",
+    "detalle": "",
+    "segundos": "30",
+    "costo": "0.05"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 16,
+   "tarea": "HU-01",
+   "tipo": "tarea.consumo_registrado",
+   "momento": "2026-12-30T20:25:29.760880+00:00",
+   "datos": {
+    "estado": "programando",
+    "clase_actor": "sistema",
+    "actor": "programador",
+    "costo": "0.10",
+    "segundos": "60",
+    "fallos": "0",
+    "plan": "8c4cb7169237f1aeb8796b8198d03b312545a6d2d19cf395a9bf670114d2449e",
+    "commit": ""
+   }
+  },
+  {
+   "v": 1,
+   "numero": 17,
+   "tarea": "HU-01",
+   "tipo": "tarea.codigo_entregado",
+   "momento": "2026-12-30T20:25:29.763021+00:00",
+   "datos": {
+    "estado": "verificando",
+    "clase_actor": "agente",
+    "actor": "programador",
+    "costo": "0.10",
+    "segundos": "60",
+    "fallos": "0",
+    "plan": "8c4cb7169237f1aeb8796b8198d03b312545a6d2d19cf395a9bf670114d2449e",
+    "commit": "simulado-HU-01-1"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 18,
+   "tarea": "HU-01",
+   "tipo": "agente.inicio",
+   "momento": "2026-12-30T20:25:29.767962+00:00",
+   "datos": {
+    "agente": "seguridad",
+    "ejecucion": "9f3a1dec84a346848ec04889d5172fb7"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 19,
+   "tarea": "HU-01",
+   "tipo": "agente.nota",
+   "momento": "2026-12-30T20:25:29.769238+00:00",
+   "datos": {
+    "agente": "seguridad",
+    "ejecucion": "9f3a1dec84a346848ec04889d5172fb7",
+    "texto": "Busca secretos"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 20,
+   "tarea": "HU-01",
+   "tipo": "agente.inicio",
+   "momento": "2026-12-30T20:25:29.767440+00:00",
+   "datos": {
+    "agente": "pruebas",
+    "ejecucion": "73f4dfcd1333424a8af049b2c13b7a3d"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 21,
+   "tarea": "HU-01",
+   "tipo": "agente.nota",
+   "momento": "2026-12-30T20:25:29.772473+00:00",
+   "datos": {
+    "agente": "pruebas",
+    "ejecucion": "73f4dfcd1333424a8af049b2c13b7a3d",
+    "texto": "Prepara el entorno"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 22,
+   "tarea": "HU-01",
+   "tipo": "agente.nota",
+   "momento": "2026-12-30T20:25:31.270033+00:00",
+   "datos": {
+    "agente": "seguridad",
+    "ejecucion": "9f3a1dec84a346848ec04889d5172fb7",
+    "texto": "Revisa dependencias"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 23,
+   "tarea": "HU-01",
+   "tipo": "agente.nota",
+   "momento": "2026-12-30T20:25:31.273601+00:00",
+   "datos": {
+    "agente": "pruebas",
+    "ejecucion": "73f4dfcd1333424a8af049b2c13b7a3d",
+    "texto": "Ejecuta las pruebas"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 24,
+   "tarea": "HU-01",
+   "tipo": "agente.fin",
+   "momento": "2026-12-30T20:25:32.771847+00:00",
+   "datos": {
+    "agente": "seguridad",
+    "ejecucion": "9f3a1dec84a346848ec04889d5172fb7",
+    "resultado": "bien",
+    "detalle": "Sin hallazgos",
+    "segundos": "30",
+    "costo": "0.05"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 25,
+   "tarea": "HU-01",
+   "tipo": "tarea.consumo_registrado",
+   "momento": "2026-12-30T20:25:32.774029+00:00",
+   "datos": {
+    "estado": "verificando",
+    "clase_actor": "sistema",
+    "actor": "seguridad",
+    "costo": "0.15",
+    "segundos": "90",
+    "fallos": "0",
+    "plan": "8c4cb7169237f1aeb8796b8198d03b312545a6d2d19cf395a9bf670114d2449e",
+    "commit": "simulado-HU-01-1"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 26,
+   "tarea": "HU-01",
+   "tipo": "agente.fin",
+   "momento": "2026-12-30T20:25:32.774691+00:00",
+   "datos": {
+    "agente": "pruebas",
+    "ejecucion": "73f4dfcd1333424a8af049b2c13b7a3d",
+    "resultado": "con_hallazgos",
+    "detalle": "Falla 1 prueba",
+    "segundos": "30",
+    "costo": "0.05"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 27,
+   "tarea": "HU-01",
+   "tipo": "tarea.consumo_registrado",
+   "momento": "2026-12-30T20:25:32.777458+00:00",
+   "datos": {
+    "estado": "verificando",
+    "clase_actor": "sistema",
+    "actor": "pruebas",
+    "costo": "0.20",
+    "segundos": "120",
+    "fallos": "0",
+    "plan": "8c4cb7169237f1aeb8796b8198d03b312545a6d2d19cf395a9bf670114d2449e",
+    "commit": "simulado-HU-01-1"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 28,
+   "tarea": "HU-01",
+   "tipo": "tarea.verificacion_registrada",
+   "momento": "2026-12-30T20:25:32.780691+00:00",
+   "datos": {
+    "estado": "programando",
+    "clase_actor": "sistema",
+    "actor": "orquestador",
+    "costo": "0.20",
+    "segundos": "120",
+    "fallos": "1",
+    "plan": "8c4cb7169237f1aeb8796b8198d03b312545a6d2d19cf395a9bf670114d2449e",
+    "commit": "",
+    "detalle": "pruebas: Falla 1 prueba; seguridad: Sin hallazgos",
+    "paso": "no"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 29,
+   "tarea": "HU-01",
+   "tipo": "agente.inicio",
+   "momento": "2026-12-30T20:25:32.783838+00:00",
+   "datos": {
+    "agente": "programador",
+    "ejecucion": "1411b81bc53d48e9999a2ae24b5eef9a"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 30,
+   "tarea": "HU-01",
+   "tipo": "agente.nota",
+   "momento": "2026-12-30T20:25:32.786891+00:00",
+   "datos": {
+    "agente": "programador",
+    "ejecucion": "1411b81bc53d48e9999a2ae24b5eef9a",
+    "texto": "Crea la rama"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 31,
+   "tarea": "HU-01",
+   "tipo": "agente.nota",
+   "momento": "2026-12-30T20:25:34.288054+00:00",
+   "datos": {
+    "agente": "programador",
+    "ejecucion": "1411b81bc53d48e9999a2ae24b5eef9a",
+    "texto": "Escribe las pruebas"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 32,
+   "tarea": "HU-01",
+   "tipo": "agente.nota",
+   "momento": "2026-12-30T20:25:35.790198+00:00",
+   "datos": {
+    "agente": "programador",
+    "ejecucion": "1411b81bc53d48e9999a2ae24b5eef9a",
+    "texto": "Escribe el código"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 33,
+   "tarea": "HU-01",
+   "tipo": "agente.fin",
+   "momento": "2026-12-30T20:25:37.292786+00:00",
+   "datos": {
+    "agente": "programador",
+    "ejecucion": "1411b81bc53d48e9999a2ae24b5eef9a",
+    "resultado": "bien",
+    "detalle": "",
+    "segundos": "30",
+    "costo": "0.05"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 34,
+   "tarea": "HU-01",
+   "tipo": "tarea.consumo_registrado",
+   "momento": "2026-12-30T20:25:37.295536+00:00",
+   "datos": {
+    "estado": "programando",
+    "clase_actor": "sistema",
+    "actor": "programador",
+    "costo": "0.25",
+    "segundos": "150",
+    "fallos": "1",
+    "plan": "8c4cb7169237f1aeb8796b8198d03b312545a6d2d19cf395a9bf670114d2449e",
+    "commit": ""
+   }
+  },
+  {
+   "v": 1,
+   "numero": 35,
+   "tarea": "HU-01",
+   "tipo": "tarea.codigo_entregado",
+   "momento": "2026-12-30T20:25:37.297322+00:00",
+   "datos": {
+    "estado": "verificando",
+    "clase_actor": "agente",
+    "actor": "programador",
+    "costo": "0.25",
+    "segundos": "150",
+    "fallos": "1",
+    "plan": "8c4cb7169237f1aeb8796b8198d03b312545a6d2d19cf395a9bf670114d2449e",
+    "commit": "simulado-HU-01-2"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 36,
+   "tarea": "HU-01",
+   "tipo": "agente.inicio",
+   "momento": "2026-12-30T20:25:37.301950+00:00",
+   "datos": {
+    "agente": "pruebas",
+    "ejecucion": "0441e09f75c547519a3d73a87792cdea"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 37,
+   "tarea": "HU-01",
+   "tipo": "agente.nota",
+   "momento": "2026-12-30T20:25:37.303041+00:00",
+   "datos": {
+    "agente": "pruebas",
+    "ejecucion": "0441e09f75c547519a3d73a87792cdea",
+    "texto": "Prepara el entorno"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 38,
+   "tarea": "HU-01",
+   "tipo": "agente.inicio",
+   "momento": "2026-12-30T20:25:37.301320+00:00",
+   "datos": {
+    "agente": "seguridad",
+    "ejecucion": "4d68263260594e538b38d704d4b48406"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 39,
+   "tarea": "HU-01",
+   "tipo": "agente.nota",
+   "momento": "2026-12-30T20:25:37.306646+00:00",
+   "datos": {
+    "agente": "seguridad",
+    "ejecucion": "4d68263260594e538b38d704d4b48406",
+    "texto": "Busca secretos"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 40,
+   "tarea": "HU-01",
+   "tipo": "agente.nota",
+   "momento": "2026-12-30T20:25:38.804276+00:00",
+   "datos": {
+    "agente": "pruebas",
+    "ejecucion": "0441e09f75c547519a3d73a87792cdea",
+    "texto": "Ejecuta las pruebas"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 41,
+   "tarea": "HU-01",
+   "tipo": "agente.nota",
+   "momento": "2026-12-30T20:25:38.807448+00:00",
+   "datos": {
+    "agente": "seguridad",
+    "ejecucion": "4d68263260594e538b38d704d4b48406",
+    "texto": "Revisa dependencias"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 42,
+   "tarea": "HU-01",
+   "tipo": "agente.fin",
+   "momento": "2026-12-30T20:25:40.306181+00:00",
+   "datos": {
+    "agente": "pruebas",
+    "ejecucion": "0441e09f75c547519a3d73a87792cdea",
+    "resultado": "bien",
+    "detalle": "Pasan todas",
+    "segundos": "30",
+    "costo": "0.05"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 43,
+   "tarea": "HU-01",
+   "tipo": "agente.fin",
+   "momento": "2026-12-30T20:25:40.308610+00:00",
+   "datos": {
+    "agente": "seguridad",
+    "ejecucion": "4d68263260594e538b38d704d4b48406",
+    "resultado": "bien",
+    "detalle": "Sin hallazgos",
+    "segundos": "30",
+    "costo": "0.05"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 44,
+   "tarea": "HU-01",
+   "tipo": "tarea.consumo_registrado",
+   "momento": "2026-12-30T20:25:40.311699+00:00",
+   "datos": {
+    "estado": "verificando",
+    "clase_actor": "sistema",
+    "actor": "seguridad",
+    "costo": "0.30",
+    "segundos": "180",
+    "fallos": "1",
+    "plan": "8c4cb7169237f1aeb8796b8198d03b312545a6d2d19cf395a9bf670114d2449e",
+    "commit": "simulado-HU-01-2"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 45,
+   "tarea": "HU-01",
+   "tipo": "tarea.consumo_registrado",
+   "momento": "2026-12-30T20:25:40.318051+00:00",
+   "datos": {
+    "estado": "verificando",
+    "clase_actor": "sistema",
+    "actor": "pruebas",
+    "costo": "0.35",
+    "segundos": "210",
+    "fallos": "1",
+    "plan": "8c4cb7169237f1aeb8796b8198d03b312545a6d2d19cf395a9bf670114d2449e",
+    "commit": "simulado-HU-01-2"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 46,
+   "tarea": "HU-01",
+   "tipo": "agente.inicio",
+   "momento": "2026-12-30T20:25:40.322431+00:00",
+   "datos": {
+    "agente": "revisor",
+    "ejecucion": "364e9949848b4ff9a6546d31da8e71fe"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 47,
+   "tarea": "HU-01",
+   "tipo": "agente.nota",
+   "momento": "2026-12-30T20:25:40.323862+00:00",
+   "datos": {
+    "agente": "revisor",
+    "ejecucion": "364e9949848b4ff9a6546d31da8e71fe",
+    "texto": "Compara el cambio con el plan"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 48,
+   "tarea": "HU-01",
+   "tipo": "agente.fin",
+   "momento": "2026-12-30T20:25:41.825107+00:00",
+   "datos": {
+    "agente": "revisor",
+    "ejecucion": "364e9949848b4ff9a6546d31da8e71fe",
+    "resultado": "bien",
+    "detalle": "Cumple el plan",
+    "segundos": "30",
+    "costo": "0.05"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 49,
+   "tarea": "HU-01",
+   "tipo": "tarea.consumo_registrado",
+   "momento": "2026-12-30T20:25:41.827638+00:00",
+   "datos": {
+    "estado": "verificando",
+    "clase_actor": "sistema",
+    "actor": "revisor",
+    "costo": "0.40",
+    "segundos": "240",
+    "fallos": "1",
+    "plan": "8c4cb7169237f1aeb8796b8198d03b312545a6d2d19cf395a9bf670114d2449e",
+    "commit": "simulado-HU-01-2"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 50,
+   "tarea": "HU-01",
+   "tipo": "tarea.verificacion_registrada",
+   "momento": "2026-12-30T20:25:41.829187+00:00",
+   "datos": {
+    "estado": "pr_por_aprobar",
+    "clase_actor": "sistema",
+    "actor": "orquestador",
+    "costo": "0.40",
+    "segundos": "240",
+    "fallos": "1",
+    "plan": "8c4cb7169237f1aeb8796b8198d03b312545a6d2d19cf395a9bf670114d2449e",
+    "commit": "simulado-HU-01-2",
+    "detalle": "pruebas: Pasan todas; revisor: Cumple el plan; seguridad: Sin hallazgos",
+    "paso": "si"
+   }
+  },
+  {
+   "v": 1,
+   "numero": 51,
+   "tarea": "HU-01",
+   "tipo": "tarea.integrada",
+   "momento": "2026-12-30T20:25:44.629089+00:00",
+   "datos": {
+    "estado": "integrada",
+    "clase_actor": "persona",
+    "actor": "persona-duena",
+    "costo": "0.40",
+    "segundos": "240",
+    "fallos": "1",
+    "plan": "8c4cb7169237f1aeb8796b8198d03b312545a6d2d19cf395a9bf670114d2449e",
+    "commit": "simulado-HU-01-2"
+   }
+  }
+ ]
+}

@@ -10,6 +10,7 @@ from typing import Any
 import httpx
 import pytest
 import uvicorn
+from fastapi.testclient import TestClient
 from langgraph.checkpoint.sqlite import SqliteSaver
 
 from plataforma.adaptadores.api import crear_api
@@ -143,6 +144,18 @@ def test_sin_la_clave_no_se_entra(sala: Sala) -> None:
             assert r.status_code == 401
     r = sala.http.get("/api/tareas", headers={"Host": "sitio-ajeno.example"})
     assert r.status_code == 400
+
+
+def test_la_pantalla_se_sirve_sin_datos_y_con_protecciones(tmp_path: Path, sala: Sala) -> None:
+    (tmp_path / "web").mkdir()
+    (tmp_path / "web" / "index.html").write_text("<p>sala</p>", encoding="utf-8")
+    api = crear_api(sala.servicio, sala.bitacora, sala.bitacora, CLAVE, tmp_path / "web")
+    cliente = TestClient(api, base_url="http://127.0.0.1")
+    r = cliente.get("/")
+    assert (r.status_code, r.text) == (200, "<p>sala</p>")
+    assert "frame-ancestors 'none'" in r.headers["content-security-policy"]
+    assert cliente.get("/api/tareas").status_code == 401
+    assert cliente.get("/../b.sqlite").status_code == 404
 
 
 def test_los_errores_explican_y_no_cambian_nada(sala: Sala) -> None:
