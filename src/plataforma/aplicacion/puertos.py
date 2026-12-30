@@ -1,6 +1,8 @@
 """Lo que la aplicación necesita del exterior."""
 
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from datetime import datetime
 from decimal import Decimal
 from typing import Protocol
 
@@ -21,15 +23,23 @@ class Consumo:
     costo: Decimal
 
 
+def _callar(texto: str) -> None:
+    """Descarta el aviso."""
+
+
 @dataclass(frozen=True)
 class Encargo:
-    """Lo que recibe un agente. `intento` empieza en 1 y crece con cada entrega."""
+    """Lo que recibe un agente.
+
+    `intento` empieza en 1 y crece con cada entrega. `avisar` cuenta en vivo qué está haciendo.
+    """
 
     tarea: str
     historia: str
     plan: str
     comentario: str
     intento: int
+    avisar: Callable[[str], None] = field(default=_callar, compare=False, repr=False)
 
 
 @dataclass(frozen=True)
@@ -43,6 +53,17 @@ class Informe:
     paso: bool
     detalle: str
     consumo: Consumo
+
+
+@dataclass(frozen=True)
+class Publicado:
+    """Un aviso para las pantallas. `numero` crece siempre y sirve para retomar la lectura."""
+
+    numero: int
+    tarea: str
+    tipo: str
+    momento: datetime
+    datos: Mapping[str, str]
 
 
 class Ejecutor(Protocol):
@@ -62,6 +83,17 @@ class Bitacora(Protocol):
         """Guarda el texto y devuelve su huella."""
 
     def leer_texto(self, huella: str) -> str: ...
+
+    def tareas(self) -> list[str]:
+        """Identificadores de todas las tareas, de la más antigua a la más nueva."""
+
+
+class Publicaciones(Protocol):
+    def publicar(self, tarea: str, tipo: str, momento: datetime, datos: Mapping[str, str]) -> None:
+        """Agrega un aviso de actividad. No cambia la tarea."""
+
+    def desde(self, tarea: str, numero: int, maximo: int = 200) -> list[Publicado]:
+        """Devuelve los avisos posteriores a `numero`, en orden."""
 
 
 class Orquestador(Protocol):

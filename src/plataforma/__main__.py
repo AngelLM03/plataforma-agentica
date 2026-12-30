@@ -1,0 +1,42 @@
+"""Arranca la plataforma en esta computadora con el agente simulado."""
+
+import os
+import secrets
+import sqlite3
+from pathlib import Path
+
+import uvicorn
+from langgraph.checkpoint.sqlite import SqliteSaver
+
+from plataforma.adaptadores.api import crear_api
+from plataforma.adaptadores.bitacora_sqlite import BitacoraSqlite
+from plataforma.adaptadores.grafo import OrquestadorLangGraph
+from plataforma.adaptadores.segundo_plano import EnSegundoPlano
+from plataforma.adaptadores.simulado import EjecutorSimulado
+from plataforma.aplicacion.servicio import Servicio
+
+
+def main() -> None:
+    carpeta = Path(os.environ.get("PLATAFORMA_DATOS", ".datos"))
+    carpeta.mkdir(parents=True, exist_ok=True)
+    clave = os.environ.get("PLATAFORMA_CLAVE") or secrets.token_urlsafe(32)
+    bitacora = BitacoraSqlite(carpeta / "bitacora.sqlite")
+    pausas = sqlite3.connect(carpeta / "pausas.sqlite", check_same_thread=False)
+    fondo = EnSegundoPlano(
+        OrquestadorLangGraph(
+            bitacora, EjecutorSimulado(fallos=1, pausa=1.5), SqliteSaver(pausas), bitacora
+        )
+    )
+    servicio = Servicio(bitacora, fondo)
+    servicio.retomar()
+    if "PLATAFORMA_CLAVE" not in os.environ:
+        print(f"Clave de esta sesión: {clave}")
+    try:
+        uvicorn.run(crear_api(servicio, bitacora, bitacora, clave), host="127.0.0.1", port=8765)
+    finally:
+        fondo.cerrar()
+        pausas.close()
+
+
+if __name__ == "__main__":
+    main()

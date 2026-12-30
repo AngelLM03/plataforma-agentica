@@ -51,7 +51,7 @@ Desde cualquier estado activo, la persona puede cancelar. Llegar a un límite de
 
 ## Eventos
 
-La Sala de agentes lee un contrato propio, no el formato interno de LangGraph. Así, la vista en vivo, la repetición de ejecuciones y las pruebas usan los mismos eventos. El esquema se define en un PR aparte.
+La Sala de agentes lee un contrato propio, no el formato interno de LangGraph. Así, la vista en vivo, la repetición de ejecuciones y las pruebas usan los mismos eventos. El esquema está en [eventos.md](eventos.md).
 
 ## Repositorios
 

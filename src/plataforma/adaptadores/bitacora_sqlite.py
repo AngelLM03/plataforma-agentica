@@ -2,12 +2,13 @@
 
 import json
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 
-from plataforma.aplicacion.puertos import Conflicto, NoExiste
+from plataforma.aplicacion.publicacion import resumir
+from plataforma.aplicacion.puertos import Conflicto, NoExiste, Publicado
 from plataforma.dominio import Actor, Clase, Evento, Tarea, Tipo, huella
 
 _ESQUEMA = """
@@ -16,12 +17,23 @@ CREATE TABLE IF NOT EXISTS eventos (
     clase TEXT NOT NULL, actor TEXT NOT NULL, momento TEXT NOT NULL, datos TEXT NOT NULL,
     PRIMARY KEY (tarea, numero), UNIQUE (tarea, clave)
 );
+CREATE TABLE IF NOT EXISTS publicados (
+    numero INTEGER PRIMARY KEY AUTOINCREMENT, tarea TEXT NOT NULL, tipo TEXT NOT NULL,
+    momento TEXT NOT NULL, datos TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS publicados_por_tarea ON publicados (tarea, numero);
 CREATE TABLE IF NOT EXISTS textos (huella TEXT PRIMARY KEY, texto TEXT NOT NULL);
 CREATE TRIGGER IF NOT EXISTS no_editar BEFORE UPDATE ON eventos
 BEGIN SELECT RAISE(ABORT, 'La bitácora no se edita'); END;
 CREATE TRIGGER IF NOT EXISTS no_borrar BEFORE DELETE ON eventos
 BEGIN SELECT RAISE(ABORT, 'La bitácora no se borra'); END;
 """
+
+_PUBLICAR = "INSERT INTO publicados (tarea, tipo, momento, datos) VALUES (?, ?, ?, ?)"
+
+
+def _json(datos: Mapping[str, str]) -> str:
+    return json.dumps(dict(datos), ensure_ascii=False)
 
 
 class BitacoraSqlite:
@@ -70,13 +82,18 @@ class BitacoraSqlite:
                 e.actor.clase,
                 e.actor.id,
                 e.momento.isoformat(),
-                json.dumps(dict(e.datos), ensure_ascii=False),
+                _json(e.datos),
             )
             for e in tarea.eventos[antes:]
+        ]
+        avisos = [
+            (tarea.id, tipo, momento.isoformat(), _json(datos))
+            for tipo, momento, datos in resumir(tarea, antes)
         ]
         try:
             with self._abrir() as base:
                 base.executemany("INSERT INTO eventos VALUES (?, ?, ?, ?, ?, ?, ?, ?)", filas)
+                base.executemany(_PUBLICAR, avisos)
         except sqlite3.IntegrityError as error:
             raise Conflicto(f"La tarea {tarea.id} ya cambió") from error
 
@@ -92,3 +109,26 @@ class BitacoraSqlite:
         if fila is None:
             raise NoExiste("No existe ese texto")
         return str(fila[0])
+
+    def tareas(self) -> list[str]:
+        with self._abrir() as base:
+            filas = base.execute(
+                "SELECT tarea FROM eventos WHERE numero = 1 ORDER BY rowid"
+            ).fetchall()
+        return [str(f[0]) for f in filas]
+
+    def publicar(self, tarea: str, tipo: str, momento: datetime, datos: Mapping[str, str]) -> None:
+        with self._abrir() as base:
+            base.execute(_PUBLICAR, (tarea, tipo, momento.isoformat(), _json(datos)))
+
+    def desde(self, tarea: str, numero: int, maximo: int = 200) -> list[Publicado]:
+        with self._abrir() as base:
+            filas = base.execute(
+                "SELECT numero, tarea, tipo, momento, datos FROM publicados "
+                "WHERE tarea = ? AND numero > ? ORDER BY numero LIMIT ?",
+                (tarea, numero, maximo),
+            ).fetchall()
+        return [
+            Publicado(n, t, tipo, datetime.fromisoformat(m), json.loads(d))
+            for n, t, tipo, m, d in filas
+        ]

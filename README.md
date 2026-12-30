@@ -2,7 +2,7 @@
 
 Plataforma personal para desarrollar software con agentes y supervisión humana. Un equipo de agentes planea, programa, prueba y revisa. Una persona aprueba cada paso importante y todo se puede ver en vivo.
 
-> Estado: en construcción. El flujo completo funciona con un agente simulado. Todavía no usa modelos ni escribe en GitHub.
+> Estado: en construcción. El flujo completo funciona con un agente simulado. Una API local transmite en vivo lo que hace cada agente. Todavía no usa modelos ni escribe en GitHub.
 
 ## Cómo funciona
 
@@ -34,6 +34,7 @@ flowchart LR
 
 - [Arquitectura](docs/arquitectura.md)
 - [Gobierno: qué pueden hacer los agentes y quién aprueba](docs/gobierno.md)
+- [Contrato de eventos en vivo](docs/eventos.md)
 - [ADR-001: motor de los agentes y dónde corren](docs/adr/0001-motor-y-ejecucion.md)
 - [Reglas para contribuir y para agentes](AGENTS.md)
 
@@ -47,3 +48,11 @@ source .venv/bin/activate   # en Windows: .venv\Scripts\activate
 python -m pip install -e . --group dev
 pytest
 ```
+
+Para arrancar la plataforma en `http://127.0.0.1:8765` con el agente simulado:
+
+```bash
+python -m plataforma
+```
+
+Al iniciar muestra una clave nueva, que va en `Authorization: Bearer <clave>`. Para usar siempre la misma, define `PLATAFORMA_CLAVE`. Los datos se guardan en `.datos/`.
