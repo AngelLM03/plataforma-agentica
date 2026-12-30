@@ -11,7 +11,15 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from plataforma.adaptadores.bitacora_sqlite import BitacoraSqlite
 from plataforma.adaptadores.grafo import OrquestadorLangGraph
 from plataforma.adaptadores.simulado import EjecutorSimulado
-from plataforma.aplicacion.puertos import Conflicto, Consumo, Encargo, Entrega, Informe, NoExiste
+from plataforma.aplicacion.puertos import (
+    Conflicto,
+    Consumo,
+    Encargo,
+    Entrega,
+    Informe,
+    NoExiste,
+    NoTermino,
+)
 from plataforma.aplicacion.servicio import Servicio
 from plataforma.dominio import (
     Actor,
@@ -273,3 +281,41 @@ def test_el_programador_recibe_la_razon_y_corrige(tmp_path: Path) -> None:
     assert "Falla 1 prueba" in recibidos[2]
     avisos = [p for p in s.bitacora.desde("tienda.T", 0) if p.tipo == "tarea.entrega_rechazada"]
     assert "ci.yml" in avisos[0].datos["detalle"]
+
+
+def test_si_un_agente_se_detiene_se_cobra_y_se_puede_reintentar(tmp_path: Path) -> None:
+    class SeDetiene(EjecutorSimulado):
+        def planear(self, encargo: Encargo) -> Entrega:
+            assert encargo.costo_restante == Decimal(2)
+            raise NoTermino("Llegó al límite de vueltas", Consumo(5, Decimal("0.30")))
+
+    s = Sistema(tmp_path, SeDetiene())
+    with pytest.raises(NoTermino):
+        s.hasta_plan()
+    t = s.bitacora.leer("tienda.T")
+    assert (t.estado, t.costo) == (Estado.PLANEANDO, Decimal("0.30"))
+    fin = [p for p in s.bitacora.desde("tienda.T", 0) if p.tipo == "agente.fin"][-1]
+    assert (fin.datos["resultado"], fin.datos["detalle"]) == ("error", "Llegó al límite de vueltas")
+    assert Sistema(tmp_path).servicio.continuar("tienda.T").estado is Estado.PLAN_POR_APROBAR
+
+
+def test_el_agente_sabe_cuando_ya_no_hace_falta(tmp_path: Path) -> None:
+    visto: list[bool] = []
+
+    class Mira(EjecutorSimulado):
+        def planear(self, encargo: Encargo) -> Entrega:
+            visto.append(encargo.sigue())
+            t = s.bitacora.leer("tienda.T")
+            fin = t.cancelar("", actor=YO, clave="fin", momento=t.eventos[-1].momento)
+            s.bitacora.guardar(len(t.eventos), fin)
+            visto.append(encargo.sigue())
+            raise NoTermino("Se detuvo porque la tarea cambió", Consumo(1, Decimal("0.10")))
+
+    s = Sistema(tmp_path, Mira())
+    with pytest.raises(NoTermino):
+        s.hasta_plan()
+    assert visto == [True, False]
+    t = s.bitacora.leer("tienda.T")
+    assert (t.estado, t.costo) == (Estado.CANCELADA, Decimal("0.10"))
+    avisos = s.bitacora.desde("tienda.T", 0)
+    assert "interrumpido" in [p.datos.get("resultado") for p in avisos]

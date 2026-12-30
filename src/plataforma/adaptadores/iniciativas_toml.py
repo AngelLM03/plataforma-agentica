@@ -7,6 +7,7 @@ from plataforma.aplicacion.puertos import NoExiste
 from plataforma.dominio import Iniciativa, ReglaIncumplida
 
 _CAMPOS = {"nombre", "repo"}
+_OPCIONALES = {"imagen"}
 
 
 class IniciativasToml:
@@ -14,10 +15,10 @@ class IniciativasToml:
         self._lista: dict[str, Iniciativa] = {}
         repos: set[str] = set()
         for id, datos in tomllib.loads(ruta.read_text(encoding="utf-8")).items():
-            if not isinstance(datos, dict) or datos.keys() != _CAMPOS:
-                campos = _CAMPOS ^ set(datos if isinstance(datos, dict) else ())
+            campos = _CAMPOS ^ (set(datos if isinstance(datos, dict) else ()) - _OPCIONALES)
+            if campos:
                 raise ReglaIncumplida(f"En {id} falta o sobra: {', '.join(sorted(campos))}")
-            iniciativa = Iniciativa(id, str(datos["nombre"]), str(datos["repo"]))
+            iniciativa = Iniciativa(id, **{k: str(v) for k, v in datos.items()})
             if iniciativa.repo.lower() in repos:
                 raise ReglaIncumplida(f"Dos iniciativas usan {iniciativa.repo.lower()}")
             repos.add(iniciativa.repo.lower())

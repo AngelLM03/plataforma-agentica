@@ -32,7 +32,7 @@ _AISLADO = (
     "--cpus=2",
     "--pids-limit=512",
     "--log-driver=none",
-    "--tmpfs=/tmp:rw,nosuid,nodev,size=512m,mode=1777",
+    "--tmpfs=/tmp:rw,exec,nosuid,nodev,size=1g,mode=1777",
     f"--tmpfs={_CARPETA}:rw,exec,nosuid,nodev,size=1g,uid=1000,gid=1000,mode=0700",
     f"--workdir={_CARPETA}",
     "--env=HOME=/tmp",
@@ -139,6 +139,10 @@ class TallerDocker:
 
     def _dentro(self, *orden: str, entrada: bytes = b"") -> bytes:
         return _docker("exec", "--interactive", self._nombre, *orden, entrada=entrada)
+
+
+def existe(imagen: str) -> bool:
+    return bool(_docker("images", "--quiet", imagen).strip())
 
 
 def limpiar() -> None:

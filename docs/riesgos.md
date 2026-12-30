@@ -26,14 +26,14 @@ Dice qué puede salir mal cuando los agentes trabajen de verdad y qué lo impide
 | # | Qué puede pasar | Control | Estado |
 |---|---|---|---|
 | 1 | Un texto malicioso convence a un agente de hacer otra cosa | Contenedor sin secretos ni red abierta; el cambio se compara con el plan; lo apruebas tú | Parcial |
-| 2 | El repositorio de trabajo trae configuración que relaja permisos o ejecuta comandos | El ejecutor no carga su configuración; solo usa la de la plataforma | Falta |
+| 2 | El repositorio de trabajo trae configuración que relaja permisos o ejecuta comandos | El ejecutor no carga su configuración; solo usa la de la plataforma | Listo |
 | 3 | Un agente cambia las reglas, la CI o sus propias skills | Ningún plan puede incluirlas; las skills viven aquí, donde no escriben | En el PR 9 |
 | 4 | Un agente escribe en otro repositorio | Lista de iniciativas y GitHub App instalada solo en ellos | Parcial, falta F1-4 |
 | 5 | Una clave termina en el código, en un informe o en un mensaje de error | Los agentes no reciben claves; los errores publican solo su tipo; GitHub bloquea las que reconoce | Parcial |
-| 6 | Una dependencia nueva ejecuta código al instalarse | El contenedor no tiene red: solo existen las que ya trae su imagen | Listo; falta usarlo con agentes reales |
+| 6 | Una dependencia nueva ejecuta código al instalarse | El contenedor no tiene red: solo existen las que ya trae su imagen | Listo |
 | 7 | Las pruebas ejecutan código del agente en tu computadora | Todo corre en un contenedor sin red, claves, privilegios ni acceso a tus carpetas | Listo; falta usarlo con agentes reales |
 | 8 | Apruebas una cosa y se integra otra | La aprobación vale para una huella exacta | Listo en la plataforma; falta exigirlo al integrar en GitHub |
-| 9 | Un agente entra en un ciclo y gasta de más | Tope por tarea, tres fallos y cancelación | Parcial: no interrumpe a medio trabajo |
+| 9 | Un agente entra en un ciclo y gasta de más | Tope por tarea, tres fallos y cancelación | Listo; falta probar la interrupción con Claude real |
 | 10 | Un tercero abre un issue o PR y arranca un agente | Nada externo inicia una ejecución; solo la sala | Listo; falta probarlo (N-7) |
 | 11 | Una página abierta en tu navegador da órdenes a la plataforma | Clave obligatoria, solo atiende en tu equipo y rechaza otros dominios | Listo |
 | 12 | Aprobar se vuelve costumbre y dejas de leer | Planes cortos, archivos primero y hallazgos que bloquean por separado | Parcial |
@@ -42,10 +42,10 @@ Dice qué puede salir mal cuando los agentes trabajen de verdad y qué lo impide
 
 Salen de cómo funciona Claude Agent SDK, según su [documentación de permisos](https://code.claude.com/docs/en/agent-sdk/permissions) consultada el 30 de diciembre de 2026.
 
-1. **Usar el modo que niega en vez de preguntar** (`dontAsk`) y permitir herramientas por nombre. Nunca el que omite los permisos: ahí la lista de permitidas no limita nada.
-2. **Quitar la terminal a quien solo lee.** En el modo anterior, los comandos de lectura corren aunque no se permitan. Hay que quitar `Bash`, no solo omitirla.
-3. **No cargar la configuración del repositorio de trabajo.** Por omisión se cargan sus permisos. Las reglas de su `AGENTS.md` se le pasan al agente como texto.
-4. **No confiar en bloquear la edición de una ruta.** Un script puede escribir donde la herramienta no. El límite real es el contenedor y revisar el cambio al final.
+1. **Quitar todas las herramientas propias de Claude** y darle solo las de la plataforma, que actúan dentro del contenedor (listo). Claude corre fuera, así que su sesión nunca está donde se ejecuta código.
+2. **Negar en vez de preguntar** (`dontAsk`), y revisar cada llamada con un hook (listo).
+3. **No cargar la configuración del repositorio de trabajo** ni la personal (listo). Por omisión se cargan sus permisos. Las reglas de su `AGENTS.md` se le pasan al agente como texto.
+4. **No confiar en bloquear la escritura de un archivo.** Un script puede escribir donde la herramienta no. El límite real es el contenedor y revisar el cambio al final.
 5. **Calcular los archivos cambiados con git, desde fuera del agente** (listo), contando cambios de nombre, permisos y enlaces simbólicos.
 6. **Rechazar enlaces simbólicos y submódulos nuevos** (listo). Pueden apuntar fuera del repositorio.
 

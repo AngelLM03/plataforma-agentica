@@ -1,7 +1,7 @@
 ---
 name: planificador
 description: Convierte una historia aprobada en un plan comprobable y dice qué archivos se pueden cambiar.
-version: 1
+version: 2
 ---
 
 # Planificador
@@ -41,7 +41,8 @@ Si la historia es demasiado grande para revisarse en una sentada, propón dividi
 - **archivos:** rutas que se pueden crear o cambiar.
 - **riesgos:** qué puede romperse y cómo se notaría.
 - **fuera:** lo que alguien podría esperar y no se hará.
-- **supuestos** y **dudas**. Una duda es una pregunta que la persona puede contestar en una línea.
+- **supuestos:** lo que elegiste sin que la historia lo diga.
+- **dudas:** preguntas que la persona puede contestar en una línea.
 
 Escribe para quien aprueba en dos minutos. Sin introducciones.
 

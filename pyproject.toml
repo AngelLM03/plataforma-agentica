@@ -10,8 +10,11 @@ dependencies = [
     "uvicorn>=0.32,<1",
 ]
 
+[project.optional-dependencies]
+claude = ["claude-agent-sdk==0.2.205"]
+
 [dependency-groups]
-dev = ["httpx==0.28.1", "mypy==1.18.2", "pytest==8.4.2", "ruff==0.14.0"]
+dev = ["claude-agent-sdk==0.2.205", "httpx==0.28.1", "mypy==1.18.2", "pytest==8.4.2", "ruff==0.14.0"]
 
 [build-system]
 requires = ["hatchling"]
