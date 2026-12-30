@@ -34,7 +34,7 @@ class Sistema:
         self.bitacora = BitacoraSqlite(carpeta / "bitacora.sqlite")
         base = sqlite3.connect(carpeta / "pausas.sqlite", check_same_thread=False)
         self.grafo = OrquestadorLangGraph(
-            self.bitacora, ejecutor or EjecutorSimulado(), SqliteSaver(base)
+            self.bitacora, ejecutor or EjecutorSimulado(), SqliteSaver(base), self.bitacora
         )
         self.servicio = Servicio(self.bitacora, self.grafo)
 

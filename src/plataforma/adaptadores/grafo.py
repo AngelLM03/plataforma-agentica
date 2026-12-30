@@ -7,13 +7,23 @@ inesperado no salta reglas ni duplica entregas.
 
 import operator
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Annotated, Any, TypedDict
+from uuid import uuid4
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
-from plataforma.aplicacion.puertos import Bitacora, Consumo, Ejecutor, Encargo, Entrega, Informe
+from plataforma.aplicacion.puertos import (
+    Bitacora,
+    Consumo,
+    Ejecutor,
+    Encargo,
+    Entrega,
+    Informe,
+    Publicaciones,
+)
 from plataforma.aplicacion.servicio import ahora, cambiar
 from plataforma.dominio import Actor, Clase, Estado, Tarea, Tipo
 
@@ -34,8 +44,13 @@ class Memoria(TypedDict):
 
 class OrquestadorLangGraph:
     def __init__(
-        self, bitacora: Bitacora, ejecutor: Ejecutor, puntos: BaseCheckpointSaver[Any]
+        self,
+        bitacora: Bitacora,
+        ejecutor: Ejecutor,
+        puntos: BaseCheckpointSaver[Any],
+        publicaciones: Publicaciones,
     ) -> None:
+        self._publicaciones = publicaciones
         self._bitacora = bitacora
         self._ejecutor = ejecutor
         grafo = StateGraph(Memoria)
@@ -85,7 +100,7 @@ class OrquestadorLangGraph:
     def _planear(self, state: Memoria) -> dict[str, Any]:
         tarea = self._bitacora.leer(state["tarea"])
         if tarea.estado is Estado.PLANEANDO:
-            entrega = self._ejecutor.planear(self._encargo(tarea))
+            entrega = self._trabajar(tarea, "planificador", self._ejecutor.planear)
             self._bitacora.guardar_texto(entrega.contenido)
             self._entregar(tarea, "planificador", entrega, Tarea.entregar_plan)
         return {}
@@ -93,7 +108,7 @@ class OrquestadorLangGraph:
     def _programar(self, state: Memoria) -> dict[str, Any]:
         tarea = self._bitacora.leer(state["tarea"])
         if tarea.estado is Estado.PROGRAMANDO:
-            entrega = self._ejecutor.programar(self._encargo(tarea))
+            entrega = self._trabajar(tarea, "programador", self._ejecutor.programar)
             self._entregar(tarea, "programador", entrega, Tarea.entregar_codigo)
         return {}
 
@@ -135,18 +150,48 @@ class OrquestadorLangGraph:
 
     # Apoyo
 
+    def _trabajar[T: (Entrega, Informe)](
+        self, tarea: Tarea, agente: str, trabajo: Callable[[Encargo], T]
+    ) -> T:
+        """Llama al agente y publica cuándo empieza, qué cuenta y cómo termina."""
+        comunes = {"agente": agente, "ejecucion": uuid4().hex}
+
+        def publicar(tipo: str, **datos: str) -> None:
+            self._publicaciones.publicar(tarea.id, tipo, ahora(), comunes | datos)
+
+        publicar("agente.inicio")
+        encargo = replace(
+            self._encargo(tarea), avisar=lambda texto: publicar("agente.nota", texto=texto[:500])
+        )
+        try:
+            resultado = trabajo(encargo)
+        except Exception as error:
+            # Solo el tipo: el mensaje podría traer datos que no deben verse.
+            publicar("agente.fin", resultado="error", detalle=type(error).__name__)
+            raise
+        paso = not isinstance(resultado, Informe) or resultado.paso
+        publicar(
+            "agente.fin",
+            resultado="bien" if paso else "con_hallazgos",
+            detalle=resultado.detalle if isinstance(resultado, Informe) else "",
+            segundos=str(resultado.consumo.segundos),
+            costo=str(resultado.consumo.costo),
+        )
+        return resultado
+
     def _informar(
         self, state: Memoria, agente: str, trabajo: Callable[[Encargo, str], Informe]
     ) -> dict[str, list[Paso]]:
         tarea = self._bitacora.leer(state["tarea"])
         if tarea.estado is not Estado.VERIFICANDO or tarea.commit is None:
             return {"informes": []}
-        informe = trabajo(self._encargo(tarea), tarea.commit)
+        commit = tarea.commit
+        informe = self._trabajar(tarea, agente, lambda e: trabajo(e, commit))
         self._cobrar(tarea.id, agente, informe.consumo)
         return {
             "informes": [
                 Paso(
-                    commit=tarea.commit,
+                    commit=commit,
                     agente=agente,
                     paso=informe.paso,
                     detalle=informe.detalle,

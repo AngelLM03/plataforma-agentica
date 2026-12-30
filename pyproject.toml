@@ -4,12 +4,14 @@ version = "0.1.0"
 description = "Plataforma para desarrollar con agentes y supervisión humana"
 requires-python = ">=3.12"
 dependencies = [
+    "fastapi>=0.115,<1",
     "langgraph>=1.3.6,<2",
     "langgraph-checkpoint-sqlite>=3,<4",
+    "uvicorn>=0.32,<1",
 ]
 
 [dependency-groups]
-dev = ["mypy==1.18.2", "pytest==8.4.2", "ruff==0.14.0"]
+dev = ["httpx==0.28.1", "mypy==1.18.2", "pytest==8.4.2", "ruff==0.14.0"]
 
 [build-system]
 requires = ["hatchling"]

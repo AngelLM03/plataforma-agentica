@@ -93,6 +93,13 @@ class Servicio:
         self._orquestador.avanzar(id)
         return self._bitacora.leer(id)
 
+    def retomar(self) -> list[str]:
+        """Al arrancar, continúa las tareas que se quedaron a medio trabajo."""
+        activas = [i for i in self._bitacora.tareas() if self._bitacora.leer(i).trabajando]
+        for id in activas:
+            self._orquestador.avanzar(id)
+        return activas
+
     def _ordenar(self, id: str, orden: Callable[[Tarea], Tarea]) -> Tarea:
         cambiar(self._bitacora, id, orden)
         return self.continuar(id)

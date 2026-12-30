@@ -35,6 +35,11 @@ class Tarea:
     costo: Decimal = Decimal(0)
     eventos: tuple[Evento, ...] = ()
 
+    @property
+    def trabajando(self) -> bool:
+        """Indica si le toca a un agente y no a una persona."""
+        return self.estado in TRABAJANDO
+
     # Creación y reconstrucción
 
     @classmethod

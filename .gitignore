@@ -11,4 +11,5 @@ dist/
 *.sqlite
 *.db
 trazas/
+.datos/
 .DS_Store
