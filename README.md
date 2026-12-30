@@ -2,7 +2,7 @@
 
 Plataforma personal para desarrollar software con agentes y supervisión humana. Un equipo de agentes planea, programa, prueba y revisa. Una persona aprueba cada paso importante y todo se puede ver en vivo.
 
-> Estado: fase de definición. Hay decisiones y reglas, todavía no hay código.
+> Estado: en construcción. Existe el núcleo de reglas con sus pruebas. Todavía no ejecuta agentes.
 
 ## Cómo funciona
 
@@ -36,3 +36,14 @@ flowchart LR
 - [Gobierno: qué pueden hacer los agentes y quién aprueba](docs/gobierno.md)
 - [ADR-001: motor de los agentes y dónde corren](docs/adr/0001-motor-y-ejecucion.md)
 - [Reglas para contribuir y para agentes](AGENTS.md)
+
+## Desarrollo
+
+Requiere Python 3.12 o posterior y pip 25.1 o posterior.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate   # en Windows: .venv\Scripts\activate
+python -m pip install --group dev
+pytest
+```
