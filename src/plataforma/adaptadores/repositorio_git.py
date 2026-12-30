@@ -58,10 +58,10 @@ class RepositorioGit:
     def arbol(self, commit: str) -> dict[str, Archivo]:
         entradas: list[tuple[str, str, str]] = []
         for linea in self._git("ls-tree", "-r", "-z", commit).split(b"\0")[:-1]:
-            datos, ruta = linea.split(b"\t", 1)
+            datos, nombre = linea.split(b"\t", 1)
             modo, tipo, id = datos.decode().split()
             if tipo == "blob":  # Los submódulos no se descargan.
-                entradas.append((ruta.decode(), modo, id))
+                entradas.append((nombre.decode(), modo, id))
         salida = self._git("cat-file", "--batch", entrada="".join(f"{e[2]}\n" for e in entradas))
         arbol: dict[str, Archivo] = {}
         inicio = 0

@@ -30,8 +30,8 @@ Dice qué puede salir mal cuando los agentes trabajen de verdad y qué lo impide
 | 3 | Un agente cambia las reglas, la CI o sus propias skills | Ningún plan puede incluirlas; las skills viven aquí, donde no escriben | En el PR 9 |
 | 4 | Un agente escribe en otro repositorio | Lista de iniciativas y GitHub App instalada solo en ellos | Parcial, falta F1-4 |
 | 5 | Una clave termina en el código, en un informe o en un mensaje de error | Los agentes no reciben claves; los errores publican solo su tipo; GitHub bloquea las que reconoce | Parcial |
-| 6 | Una dependencia nueva ejecuta código al instalarse | Solo las del plan aprobado, con versión fija e instaladas dentro del contenedor | Falta |
-| 7 | Las pruebas ejecutan código del agente en tu computadora | Todo corre en el contenedor, sin acceso a tus carpetas | Falta |
+| 6 | Una dependencia nueva ejecuta código al instalarse | El contenedor no tiene red: solo existen las que ya trae su imagen | Listo; falta usarlo con agentes reales |
+| 7 | Las pruebas ejecutan código del agente en tu computadora | Todo corre en un contenedor sin red, claves, privilegios ni acceso a tus carpetas | Listo; falta usarlo con agentes reales |
 | 8 | Apruebas una cosa y se integra otra | La aprobación vale para una huella exacta | Listo en la plataforma; falta exigirlo al integrar en GitHub |
 | 9 | Un agente entra en un ciclo y gasta de más | Tope por tarea, tres fallos y cancelación | Parcial: no interrumpe a medio trabajo |
 | 10 | Un tercero abre un issue o PR y arranca un agente | Nada externo inicia una ejecución; solo la sala | Listo; falta probarlo (N-7) |
@@ -46,8 +46,8 @@ Salen de cómo funciona Claude Agent SDK, según su [documentación de permisos]
 2. **Quitar la terminal a quien solo lee.** En el modo anterior, los comandos de lectura corren aunque no se permitan. Hay que quitar `Bash`, no solo omitirla.
 3. **No cargar la configuración del repositorio de trabajo.** Por omisión se cargan sus permisos. Las reglas de su `AGENTS.md` se le pasan al agente como texto.
 4. **No confiar en bloquear la edición de una ruta.** Un script puede escribir donde la herramienta no. El límite real es el contenedor y revisar el cambio al final.
-5. **Calcular los archivos cambiados con git, desde fuera del agente**, contando cambios de nombre, permisos y enlaces simbólicos.
-6. **Rechazar enlaces simbólicos y submódulos nuevos.** Pueden apuntar fuera del repositorio.
+5. **Calcular los archivos cambiados con git, desde fuera del agente** (listo), contando cambios de nombre, permisos y enlaces simbólicos.
+6. **Rechazar enlaces simbólicos y submódulos nuevos** (listo). Pueden apuntar fuera del repositorio.
 
 ## Antes de la primera ejecución real
 
