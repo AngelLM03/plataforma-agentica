@@ -2,7 +2,7 @@
 
 Plataforma personal para desarrollar software con agentes y supervisión humana. Un equipo de agentes planea, programa, prueba y revisa. Una persona aprueba cada paso importante y todo se puede ver en vivo.
 
-> Estado: en construcción. Existe el núcleo de reglas con sus pruebas. Todavía no ejecuta agentes.
+> Estado: en construcción. El flujo completo funciona con un agente simulado. Todavía no usa modelos ni escribe en GitHub.
 
 ## Cómo funciona
 
@@ -44,6 +44,6 @@ Requiere Python 3.12 o posterior y pip 25.1 o posterior.
 ```bash
 python -m venv .venv
 source .venv/bin/activate   # en Windows: .venv\Scripts\activate
-python -m pip install --group dev
+python -m pip install -e . --group dev
 pytest
 ```

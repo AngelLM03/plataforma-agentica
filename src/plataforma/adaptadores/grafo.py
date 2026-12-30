@@ -1,0 +1,204 @@
+"""Orquestador con LangGraph.
+
+La bitácora es la fuente de verdad. LangGraph decide a quién le toca, corre pasos en paralelo y
+guarda las pausas. Cada nodo vuelve a leer la tarea, así que repetir un nodo tras un cierre
+inesperado no salta reglas ni duplica entregas.
+"""
+
+import operator
+from collections.abc import Callable
+from typing import Annotated, Any, TypedDict
+
+from langgraph.checkpoint.base import BaseCheckpointSaver
+from langgraph.graph import END, START, StateGraph
+from langgraph.types import Command, interrupt
+
+from plataforma.aplicacion.puertos import Bitacora, Consumo, Ejecutor, Encargo, Entrega, Informe
+from plataforma.aplicacion.servicio import ahora, cambiar
+from plataforma.dominio import Actor, Clase, Estado, Tarea, Tipo
+
+_SISTEMA = Actor(Clase.SISTEMA, "orquestador")
+
+
+class Paso(TypedDict):
+    commit: str
+    agente: str
+    paso: bool
+    detalle: str
+
+
+class Memoria(TypedDict):
+    tarea: str
+    informes: Annotated[list[Paso], operator.add]
+
+
+class OrquestadorLangGraph:
+    def __init__(
+        self, bitacora: Bitacora, ejecutor: Ejecutor, puntos: BaseCheckpointSaver[Any]
+    ) -> None:
+        self._bitacora = bitacora
+        self._ejecutor = ejecutor
+        grafo = StateGraph(Memoria)
+        grafo.add_node("planear", self._planear)
+        grafo.add_node("programar", self._programar)
+        grafo.add_node("probar", self._probar)
+        grafo.add_node("seguridad", self._seguridad)
+        grafo.add_node("revisar", self._revisar)
+        grafo.add_node("esperar", self._esperar)
+        destinos = ["planear", "programar", "probar", "seguridad", "esperar", END]
+        for origen in (START, "planear", "programar", "revisar", "esperar"):
+            grafo.add_conditional_edges(origen, self._siguiente, destinos)
+        grafo.add_edge(["probar", "seguridad"], "revisar")
+        self._grafo = grafo.compile(checkpointer=puntos)
+
+    def avanzar(self, id: str) -> None:
+        config: Any = {"configurable": {"thread_id": id}, "recursion_limit": 100}
+        actual = self._grafo.get_state(config)
+        entrada: Any = {"tarea": id, "informes": []}
+        if actual.interrupts:
+            entrada = Command(resume=True)
+        elif actual.next:
+            entrada = None  # El proceso se cerró a medio paso: continúa desde ahí.
+        self._grafo.invoke(entrada, config)
+
+    # A quién le toca
+
+    def _siguiente(self, state: Memoria) -> str | list[str]:
+        match self._bitacora.leer(state["tarea"]).estado:
+            case Estado.PLANEANDO:
+                return "planear"
+            case Estado.PROGRAMANDO:
+                return "programar"
+            case Estado.VERIFICANDO:
+                return ["probar", "seguridad"]
+            case Estado.INTEGRADA | Estado.CANCELADA:
+                return END
+            case _:
+                return "esperar"
+
+    def _esperar(self, state: Memoria) -> dict[str, Any]:
+        interrupt(str(self._bitacora.leer(state["tarea"]).estado))
+        return {}
+
+    # Trabajo de los agentes
+
+    def _planear(self, state: Memoria) -> dict[str, Any]:
+        tarea = self._bitacora.leer(state["tarea"])
+        if tarea.estado is Estado.PLANEANDO:
+            entrega = self._ejecutor.planear(self._encargo(tarea))
+            self._bitacora.guardar_texto(entrega.contenido)
+            self._entregar(tarea, "planificador", entrega, Tarea.entregar_plan)
+        return {}
+
+    def _programar(self, state: Memoria) -> dict[str, Any]:
+        tarea = self._bitacora.leer(state["tarea"])
+        if tarea.estado is Estado.PROGRAMANDO:
+            entrega = self._ejecutor.programar(self._encargo(tarea))
+            self._entregar(tarea, "programador", entrega, Tarea.entregar_codigo)
+        return {}
+
+    def _probar(self, state: Memoria) -> dict[str, Any]:
+        return self._informar(state, "pruebas", self._ejecutor.probar)
+
+    def _seguridad(self, state: Memoria) -> dict[str, Any]:
+        return self._informar(state, "seguridad", self._ejecutor.revisar_seguridad)
+
+    def _revisar(self, state: Memoria) -> dict[str, Any]:
+        tarea = self._bitacora.leer(state["tarea"])
+        if tarea.estado is not Estado.VERIFICANDO or tarea.commit is None:
+            return {}
+        commit = tarea.commit
+        informes = {i["agente"]: i for i in state["informes"] if i["commit"] == commit}
+        completos = {"pruebas", "seguridad"} <= informes.keys()
+        if completos and all(i["paso"] for i in informes.values()):
+            informes |= {
+                i["agente"]: i
+                for i in self._informar(state, "revisor", self._ejecutor.revisar)["informes"]
+            }
+        paso = "revisor" in informes and all(i["paso"] for i in informes.values())
+        detalle = "; ".join(f"{a}: {i['detalle']}" for a, i in sorted(informes.items()))
+
+        def verificar(t: Tarea) -> Tarea:
+            if t.estado is not Estado.VERIFICANDO or t.commit != commit:
+                return t
+            return t.registrar_verificacion(
+                commit,
+                paso,
+                detalle,
+                actor=_SISTEMA,
+                clave=f"verificacion/{len(t.eventos)}",
+                momento=ahora(),
+            )
+
+        cambiar(self._bitacora, tarea.id, verificar)
+        return {}
+
+    # Apoyo
+
+    def _informar(
+        self, state: Memoria, agente: str, trabajo: Callable[[Encargo, str], Informe]
+    ) -> dict[str, list[Paso]]:
+        tarea = self._bitacora.leer(state["tarea"])
+        if tarea.estado is not Estado.VERIFICANDO or tarea.commit is None:
+            return {"informes": []}
+        informe = trabajo(self._encargo(tarea), tarea.commit)
+        self._cobrar(tarea.id, agente, informe.consumo)
+        return {
+            "informes": [
+                Paso(
+                    commit=tarea.commit,
+                    agente=agente,
+                    paso=informe.paso,
+                    detalle=informe.detalle,
+                )
+            ]
+        }
+
+    def _entregar(
+        self, tarea: Tarea, agente: str, entrega: Entrega, orden: Callable[..., Tarea]
+    ) -> None:
+        """Cobra el trabajo y lo entrega solo si la tarea sigue en el mismo punto."""
+        self._cobrar(tarea.id, agente, entrega.consumo)
+        vuelta = _vuelta(tarea)
+
+        def aplicar(t: Tarea) -> Tarea:
+            if t.estado is not tarea.estado or _vuelta(t) != vuelta:
+                return t
+            return orden(
+                t,
+                entrega.contenido,
+                actor=Actor(Clase.AGENTE, agente),
+                clave=f"entrega/{len(t.eventos)}",
+                momento=ahora(),
+            )
+
+        cambiar(self._bitacora, tarea.id, aplicar)
+
+    def _cobrar(self, id: str, agente: str, consumo: Consumo) -> None:
+        cambiar(
+            self._bitacora,
+            id,
+            lambda t: t.registrar_consumo(
+                consumo.segundos,
+                consumo.costo,
+                actor=Actor(Clase.SISTEMA, agente),
+                clave=f"consumo/{agente}/{len(t.eventos)}",
+                momento=ahora(),
+            ),
+        )
+
+    def _encargo(self, tarea: Tarea) -> Encargo:
+        comentarios = [e.datos["comentario"] for e in tarea.eventos if "comentario" in e.datos]
+        entregas = sum(e.tipo is Tipo.CODIGO_ENTREGADO for e in tarea.eventos)
+        return Encargo(
+            tarea=tarea.id,
+            historia=self._bitacora.leer_texto(tarea.historia),
+            plan=self._bitacora.leer_texto(tarea.plan) if tarea.plan else "",
+            comentario=comentarios[-1] if comentarios else "",
+            intento=entregas + (tarea.estado is Estado.PROGRAMANDO),
+        )
+
+
+def _vuelta(tarea: Tarea) -> int:
+    """Cuenta los cambios que no son gasto. Si crece, el trabajo en curso ya no sirve."""
+    return sum(e.tipo is not Tipo.CONSUMO_REGISTRADO for e in tarea.eventos)
