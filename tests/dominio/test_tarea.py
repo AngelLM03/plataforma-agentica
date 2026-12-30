@@ -12,6 +12,7 @@ from plataforma.dominio import (
     Estado,
     Iniciativa,
     Limites,
+    Plan,
     ReglaIncumplida,
     Riesgo,
     Tarea,
@@ -21,6 +22,7 @@ from plataforma.dominio import (
 
 PERSONA = Actor(Clase.PERSONA, "persona-1")
 AGENTE = Actor(Clase.AGENTE, "programador")
+PLANEA = Actor(Clase.AGENTE, "planificador")
 SISTEMA = Actor(Clase.SISTEMA, "ci")
 TIENDA = Iniciativa("tienda", "Tienda", "a/tienda")
 HISTORIA = "Crear y consultar una tarea"
@@ -35,6 +37,14 @@ def por(actor: Actor, clave: str | None = None) -> dict[str, Any]:
     }
 
 
+def plan(texto: str) -> Plan:
+    return Plan(texto, ("src/",))
+
+
+def visto(numero: int) -> str:
+    return huella(plan(f"plan {numero}").completo)
+
+
 def nueva(**extra: Any) -> Tarea:
     return Tarea.crear(TIENDA, "HU-01", HISTORIA, Riesgo.BAJO, **por(PERSONA), **extra)
 
@@ -44,9 +54,9 @@ def en(estado: Estado, **extra: Any) -> Tarea:
     t = nueva(**extra)
     pasos = [
         lambda t: t.aprobar_historia(huella(HISTORIA), **por(PERSONA)),
-        lambda t: t.entregar_plan("plan 1", **por(AGENTE)),
-        lambda t: t.aprobar_plan(huella("plan 1"), **por(PERSONA)),
-        lambda t: t.entregar_codigo("c1", **por(AGENTE)),
+        lambda t: t.entregar_plan(plan("plan 1"), **por(PLANEA)),
+        lambda t: t.aprobar_plan(visto(1), **por(PERSONA)),
+        lambda t: t.entregar_codigo("c1", ("src/a.py",), **por(AGENTE)),
         lambda t: t.registrar_verificacion("c1", True, "", **por(SISTEMA)),
         lambda t: t.integrar("c1", **por(PERSONA)),
     ]
@@ -80,8 +90,8 @@ def test_riesgo_alto_no_se_asigna() -> None:
 def test_solo_una_persona_decide(actor: Actor) -> None:
     ordenes = [
         lambda: en(Estado.LISTA).aprobar_historia(huella(HISTORIA), **por(actor)),
-        lambda: en(Estado.PLAN_POR_APROBAR).aprobar_plan(huella("plan 1"), **por(actor)),
-        lambda: en(Estado.PLAN_POR_APROBAR).pedir_cambios(huella("plan 1"), "no", **por(actor)),
+        lambda: en(Estado.PLAN_POR_APROBAR).aprobar_plan(visto(1), **por(actor)),
+        lambda: en(Estado.PLAN_POR_APROBAR).pedir_cambios(visto(1), "no", **por(actor)),
         lambda: en(Estado.PR_POR_APROBAR).integrar("c1", **por(actor)),
         lambda: en(Estado.PROGRAMANDO).cancelar("", **por(actor)),
         lambda: bloqueada().reanudar(Limites(costo=Decimal(9)), **por(actor)),
@@ -97,12 +107,12 @@ def test_un_agente_no_verifica_su_trabajo() -> None:
 
 
 def test_la_aprobacion_vale_para_la_version_vista() -> None:
-    t = en(Estado.PLAN_POR_APROBAR).pedir_cambios(huella("plan 1"), "Falta tope", **por(PERSONA))
+    t = en(Estado.PLAN_POR_APROBAR).pedir_cambios(visto(1), "Falta tope", **por(PERSONA))
     assert (t.estado, t.plan) == (Estado.PLANEANDO, None)
-    t = t.entregar_plan("plan 2", **por(AGENTE))
+    t = t.entregar_plan(plan("plan 2"), **por(PLANEA))
     with pytest.raises(ReglaIncumplida, match="cambió"):
-        t.aprobar_plan(huella("plan 1"), **por(PERSONA))
-    assert t.aprobar_plan(huella("plan 2"), **por(PERSONA)).estado is Estado.PROGRAMANDO
+        t.aprobar_plan(visto(1), **por(PERSONA))
+    assert t.aprobar_plan(visto(2), **por(PERSONA)).estado is Estado.PROGRAMANDO
 
 
 def test_historia_y_commit_tambien_se_comparan() -> None:
@@ -117,12 +127,12 @@ def test_historia_y_commit_tambien_se_comparan() -> None:
 def test_cambios_en_el_pr_obligan_a_verificar_otra_vez() -> None:
     t = en(Estado.PR_POR_APROBAR).pedir_cambios("c1", "Renombrar", **por(PERSONA))
     assert (t.estado, t.commit) == (Estado.PROGRAMANDO, None)
-    assert t.entregar_codigo("c2", **por(AGENTE)).estado is Estado.VERIFICANDO
+    assert t.entregar_codigo("c2", ("src/a.py",), **por(AGENTE)).estado is Estado.VERIFICANDO
 
 
 def test_pedir_cambios_exige_comentario() -> None:
     with pytest.raises(ReglaIncumplida, match="comentario"):
-        en(Estado.PLAN_POR_APROBAR).pedir_cambios(huella("plan 1"), "  ", **por(PERSONA))
+        en(Estado.PLAN_POR_APROBAR).pedir_cambios(visto(1), "  ", **por(PERSONA))
 
 
 def bloqueada() -> Tarea:
@@ -133,7 +143,7 @@ def test_tres_fallos_bloquean() -> None:
     t = en(Estado.PROGRAMANDO)
     for i in range(3):
         assert t.estado is Estado.PROGRAMANDO
-        t = t.entregar_codigo(f"c{i}", **por(AGENTE))
+        t = t.entregar_codigo(f"c{i}", ("src/a.py",), **por(AGENTE))
         t = t.registrar_verificacion(f"c{i}", False, "falló", **por(SISTEMA))
     assert t.estado is Estado.BLOQUEADA
     assert t.eventos[-1].datos["motivo"] == "fallos"
@@ -153,7 +163,7 @@ def test_llegar_a_un_limite_bloquea(segundos: int, costo: str, motivo: str) -> N
 def test_un_gasto_tardio_se_cuenta_y_frena_el_siguiente_trabajo() -> None:
     t = en(Estado.PLAN_POR_APROBAR).registrar_consumo(0, Decimal(5), **por(SISTEMA))
     assert t.estado is Estado.PLAN_POR_APROBAR
-    t = t.aprobar_plan(huella("plan 1"), **por(PERSONA))
+    t = t.aprobar_plan(visto(1), **por(PERSONA))
     assert t.estado is Estado.BLOQUEADA
 
 
@@ -176,20 +186,20 @@ def test_reanudar_exige_margen_y_un_plan_nuevo() -> None:
 def test_repetir_una_orden_no_hace_nada() -> None:
     t = en(Estado.PLAN_POR_APROBAR)
     orden = por(PERSONA, "aprobacion-1")
-    una = t.aprobar_plan(huella("plan 1"), **orden)
-    assert una.aprobar_plan(huella("plan 1"), **orden) is una
+    una = t.aprobar_plan(visto(1), **orden)
+    assert una.aprobar_plan(visto(1), **orden) is una
     consumo = por(SISTEMA, "consumo-1")
     gasto = una.registrar_consumo(5, Decimal("0.10"), **consumo)
     assert gasto.registrar_consumo(5, Decimal("0.10"), **consumo).costo == Decimal("0.10")
 
 
 def test_una_clave_no_sirve_para_otra_orden() -> None:
-    t = en(Estado.PLAN_POR_APROBAR).aprobar_plan(huella("plan 1"), **por(PERSONA, "k"))
+    t = en(Estado.PLAN_POR_APROBAR).aprobar_plan(visto(1), **por(PERSONA, "k"))
     with pytest.raises(ReglaIncumplida, match="clave"):
         t.cancelar("", **por(PERSONA, "k"))
     otra = Actor(Clase.PERSONA, "persona-2")
     with pytest.raises(ReglaIncumplida, match="clave"):
-        t.aprobar_plan(huella("plan 1"), **por(otra, "k"))
+        t.aprobar_plan(visto(1), **por(otra, "k"))
 
 
 @pytest.mark.parametrize("estado", [e for e in Estado if e not in ("integrada", "cancelada")])
@@ -203,9 +213,9 @@ def test_se_puede_cancelar_lo_que_sigue_abierto(estado: Estado) -> None:
 
 def test_no_se_saltan_pasos() -> None:
     with pytest.raises(ReglaIncumplida, match="estado"):
-        nueva().entregar_plan("plan", **por(AGENTE))
+        nueva().entregar_plan(plan("plan"), **por(PLANEA))
     with pytest.raises(ReglaIncumplida, match="estado"):
-        en(Estado.PLAN_POR_APROBAR).entregar_codigo("c1", **por(AGENTE))
+        en(Estado.PLAN_POR_APROBAR).entregar_codigo("c1", ("src/a.py",), **por(AGENTE))
     with pytest.raises(ReglaIncumplida, match="estado"):
         en(Estado.PROGRAMANDO).integrar("c1", **por(PERSONA))
 

@@ -93,9 +93,11 @@ Una ficha orienta al agente, pero no lo limita.
 | Solo una persona aprueba e integra en la plataforma | Dominio | Listo |
 | Trabajar solo en repositorios permitidos | Lista de iniciativas | Listo al asignar; faltan los permisos en GitHub |
 | Límite de costo, tiempo y fallos | Dominio | Listo; falta interrumpir a un agente a medio trabajo |
-| Solo el Programador escribe | Herramientas distintas por agente | Falta |
+| Solo el Programador entrega código | Dominio | Listo |
+| Solo el Programador tiene herramientas para escribir | Permisos del ejecutor por agente | Falta; llega con el ejecutor real |
 | No ver secretos ni salir a internet sin permiso | Contenedor por tarea | Falta |
-| No tocar archivos fuera del plan | Comparar el cambio con el plan | Falta |
+| No tocar archivos fuera del plan | El dominio compara cada entrega con la lista aprobada | Listo; falta que git calcule la lista |
+| No cambiar reglas, skills ni flujos de CI | El dominio los rechaza aunque estén en el plan | Listo |
 
 Todo lo que dice «Falta» debe estar listo antes de que un agente trabaje sin una persona presente.
 

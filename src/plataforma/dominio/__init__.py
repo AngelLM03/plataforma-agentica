@@ -12,6 +12,7 @@ from .modelo import (
     Tipo,
     huella,
 )
+from .plan import Plan
 from .tarea import Tarea
 
 __all__ = [
@@ -21,6 +22,7 @@ __all__ = [
     "Evento",
     "Iniciativa",
     "Limites",
+    "Plan",
     "ReglaIncumplida",
     "Riesgo",
     "Tarea",

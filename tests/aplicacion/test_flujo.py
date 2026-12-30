@@ -1,5 +1,6 @@
 import sqlite3
 import threading
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 
@@ -205,12 +206,12 @@ def test_un_plan_de_una_vuelta_anterior_se_descarta(tmp_path: Path) -> None:
             fin = t.registrar_consumo(0, Decimal(2), actor=ci, clave="gasto", momento=momento)
             fin = fin.reanudar(Limites(costo=Decimal(9)), actor=YO, clave="r", momento=momento)
             bitacora.guardar(len(t.eventos), fin)
-            return Entrega("plan viejo", self._consumo)
+            return Entrega("plan viejo", self._consumo, ("src/",))
 
     t = Sistema(tmp_path, Lento()).hasta_plan()
     assert len(pedidos) == 2
     assert t.estado is Estado.PLAN_POR_APROBAR
-    assert t.plan != huella("plan viejo")
+    assert t.plan and "plan viejo" not in bitacora.leer_texto(t.plan)
 
 
 def test_al_retomar_no_se_repite_lo_que_ya_termino(tmp_path: Path) -> None:
@@ -251,3 +252,24 @@ def test_el_informe_no_mezcla_entregas_distintas(tmp_path: Path) -> None:
     t = s.servicio.pedir_cambios("tienda.T", t.commit, "Renombrar", actor=YO, clave="cambios")
     detalles = [e.datos["detalle"] for e in t.eventos if e.tipo is Tipo.VERIFICACION_REGISTRADA]
     assert ["revisor" in d for d in detalles] == [True, False, True]
+
+
+def test_el_programador_recibe_la_razon_y_corrige(tmp_path: Path) -> None:
+    recibidos: list[str] = []
+
+    class SeSaleUnaVez(EjecutorSimulado):
+        def programar(self, encargo: Encargo) -> Entrega:
+            recibidos.append(encargo.comentario)
+            entrega = super().programar(encargo)
+            if encargo.intento == 1:
+                return replace(entrega, archivos=("src/a.py", ".github/workflows/ci.yml"))
+            return entrega
+
+    s = Sistema(tmp_path, SeSaleUnaVez(fallos=2))
+    t = s.aprobar_plan(s.hasta_plan())
+    assert (t.estado, t.fallos) == (Estado.PR_POR_APROBAR, 2)
+    assert recibidos[0] == ""
+    assert "ci.yml" in recibidos[1]
+    assert "Falla 1 prueba" in recibidos[2]
+    avisos = [p for p in s.bitacora.desde("tienda.T", 0) if p.tipo == "tarea.entrega_rechazada"]
+    assert "ci.yml" in avisos[0].datos["detalle"]

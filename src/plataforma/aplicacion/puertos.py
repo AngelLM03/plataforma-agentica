@@ -31,6 +31,7 @@ def _callar(texto: str) -> None:
 class Encargo:
     """Lo que recibe un agente. Solo puede escribir en `repo`.
 
+    `comentario` es lo último que la persona pidió o la razón del último rechazo.
     `intento` empieza en 1 y crece con cada entrega. `avisar` cuenta en vivo qué está haciendo.
     """
 
@@ -45,8 +46,14 @@ class Encargo:
 
 @dataclass(frozen=True)
 class Entrega:
+    """`archivos` son los que el plan pide cambiar o los que el código cambió.
+
+    En una entrega de código los calcula el adaptador con git, nunca los declara el agente.
+    """
+
     contenido: str
     consumo: Consumo
+    archivos: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

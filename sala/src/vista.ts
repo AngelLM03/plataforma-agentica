@@ -188,6 +188,10 @@ export function aplicar(v: Vista, a: Aviso, t: number): Vista {
         hecho("programador", "Recibe los hallazgos para corregir", true),
       );
     }
+    case "tarea.entrega_rechazada": {
+      const quien = esAgente(d.actor) ? d.actor : "programador";
+      return mover([], hecho(quien, `Se rechazó la entrega. ${d.detalle ?? ""}`, true));
+    }
     case "tarea.integrada":
       return mover([viaje("pr", "main")], hecho("main", "Integras el cambio"));
     case "tarea.bloqueada": {

@@ -44,6 +44,7 @@ class Tipo(StrEnum):
     PLAN_APROBADO = "plan_aprobado"
     CAMBIOS_PEDIDOS = "cambios_pedidos"
     CODIGO_ENTREGADO = "codigo_entregado"
+    ENTREGA_RECHAZADA = "entrega_rechazada"
     VERIFICACION_REGISTRADA = "verificacion_registrada"
     CONSUMO_REGISTRADO = "consumo_registrado"
     BLOQUEADA = "bloqueada"
