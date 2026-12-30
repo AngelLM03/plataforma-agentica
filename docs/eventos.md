@@ -8,7 +8,7 @@ Es lo que leen las pantallas. No depende de LangGraph ni del modelo que se use.
 {
   "v": 1,
   "numero": 12,
-  "tarea": "HU-01",
+  "tarea": "lm-dev.HU-01",
   "tipo": "agente.nota",
   "momento": "2026-12-30T20:30:00+00:00",
   "datos": { "agente": "pruebas", "ejecucion": "9f…", "texto": "Ejecuta las pruebas" }
@@ -31,7 +31,7 @@ Mientras no hay avisos, la plataforma envía una señal cada 5 segundos. Si pasa
 
 ## Cambios de la tarea
 
-El tipo es `tarea.` más el evento del dominio, por ejemplo `tarea.plan_entregado`. Los datos describen cómo quedó la tarea: `estado`, `plan`, `commit`, `costo`, `segundos`, `fallos`, `clase_actor` y `actor`. Según el evento, también `comentario`, `detalle`, `motivo` o `paso`.
+El tipo es `tarea.` más el evento del dominio, por ejemplo `tarea.plan_entregado`. Los datos describen cómo quedó la tarea: `estado`, `plan`, `commit`, `costo`, `segundos`, `fallos`, `clase_actor` y `actor`. Según el evento, también `comentario`, `detalle`, `motivo` o `paso`. `tarea.creada` incluye `iniciativa` y `repo`.
 
 La actividad es informativa. Solo los cambios de la tarea dicen qué está aprobado.
 

@@ -88,6 +88,7 @@ main { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(330px, 1fr)
 @keyframes viaja { from { offset-distance: 0%; opacity: 1; } 85% { opacity: 1; } to { offset-distance: 100%; opacity: 0; } }
 
 .panel { background: var(--hondo); padding: 20px var(--lado) 24px 24px; display: flex; flex-direction: column; gap: 14px; }
+.decision .repo { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
 .panel:focus { outline: none; }
 .encabezado { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
 .resumen { font-size: 19px; line-height: 1.4; min-height: 2.8em; }

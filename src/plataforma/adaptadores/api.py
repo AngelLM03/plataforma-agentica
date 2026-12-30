@@ -7,6 +7,7 @@ import asyncio
 import json
 import time
 from collections.abc import AsyncIterator, Callable
+from dataclasses import asdict
 from hmac import compare_digest
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -22,6 +23,7 @@ from plataforma.aplicacion.publicacion import VERSION
 from plataforma.aplicacion.puertos import (
     Bitacora,
     Conflicto,
+    Iniciativas,
     NoExiste,
     Publicaciones,
     Publicado,
@@ -44,7 +46,8 @@ _PROTECCIONES = {
 
 
 class NuevaTarea(BaseModel):
-    id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,40}$")
+    iniciativa: str = Field(max_length=30)
+    codigo: str = Field(pattern=r"^[A-Za-z0-9_-]{1,40}$")
     historia: str = Field(min_length=1, max_length=20_000)
     riesgo: Riesgo
 
@@ -61,6 +64,7 @@ def crear_api(
     servicio: Servicio,
     bitacora: Bitacora,
     publicaciones: Publicaciones,
+    iniciativas: Iniciativas,
     clave: str,
     web: Path = _WEB,
 ) -> FastAPI:
@@ -96,6 +100,10 @@ def crear_api(
     async def no_se_puede(_: Request, error: Exception) -> JSONResponse:
         return JSONResponse({"detail": str(error)}, 409)
 
+    @api.get("/api/iniciativas")
+    def listar_iniciativas() -> list[dict[str, str]]:
+        return [asdict(i) for i in iniciativas.todas()]
+
     @api.get("/api/tareas")
     def listar() -> list[dict[str, str]]:
         return [_resumen(bitacora.leer(id)) for id in bitacora.tareas()]
@@ -105,7 +113,12 @@ def crear_api(
         nueva: NuevaTarea, idempotency_key: Annotated[str, Header(min_length=8, max_length=100)]
     ) -> dict[str, str]:
         tarea = servicio.crear(
-            nueva.id, nueva.historia, nueva.riesgo, actor=PERSONA, clave=idempotency_key
+            nueva.iniciativa,
+            nueva.codigo,
+            nueva.historia,
+            nueva.riesgo,
+            actor=PERSONA,
+            clave=idempotency_key,
         )
         return _detalle(tarea, bitacora)
 
@@ -182,6 +195,9 @@ def _aviso(p: Publicado) -> dict[str, Any]:
 def _resumen(t: Tarea) -> dict[str, str]:
     return {
         "id": t.id,
+        "codigo": t.codigo,
+        "iniciativa": t.iniciativa,
+        "repo": t.repo,
         "estado": str(t.estado),
         "fallos": str(t.fallos),
         "segundos": str(t.segundos),

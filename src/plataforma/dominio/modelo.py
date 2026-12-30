@@ -9,6 +9,10 @@ from hashlib import sha256
 from types import MappingProxyType
 
 
+class ReglaIncumplida(Exception):
+    """La orden no se puede cumplir. Nada cambia."""
+
+
 class Estado(StrEnum):
     LISTA = "lista"
     PLANEANDO = "planeando"

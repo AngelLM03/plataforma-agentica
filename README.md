@@ -57,3 +57,5 @@ python -m plataforma
 ```
 
 Al iniciar muestra una dirección con una clave nueva; ábrela en el navegador. Quien llame a la API sin la pantalla envía la clave en `Authorization: Bearer <clave>`. Para usar siempre la misma, define `PLATAFORMA_CLAVE`. Los datos se guardan en `.datos/`.
+
+Los agentes solo trabajan en los repositorios de `iniciativas.toml`. Para usar una lista privada, define `PLATAFORMA_INICIATIVAS` con la ruta de otro archivo.

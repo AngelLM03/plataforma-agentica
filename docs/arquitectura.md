@@ -57,5 +57,15 @@ La Sala de agentes lee un contrato propio, no el formato interno de LangGraph. A
 
 | Repositorio | Contiene | Los agentes escriben |
 |---|---|---|
-| `plataforma-agentica` | Orquestador, skills, controles y front end | No |
-| `LM-Dev` | Producto de prueba | Sí, en ramas y por PR |
+| `plataforma-agentica` | Orquestador, skills, controles y sala | No |
+| `LM-Dev` | Iniciativa de prueba | Sí, en ramas y por PR |
+| Uno por cada iniciativa nueva | Solo el código de ese producto | Sí, en ramas y por PR |
+
+Las iniciativas permitidas están en `iniciativas.toml` y se agregan por PR. Las reglas:
+
+- Cada tarea queda ligada a una iniciativa y a su repositorio al crearse. Eso ya no cambia.
+- Dos iniciativas no comparten repositorio, y cada una numera sus propias historias.
+- `plataforma-agentica` y sus copias se rechazan siempre.
+- Si un repositorio sale de la lista, nadie vuelve a trabajar en él tras reiniciar. La persona todavía puede cancelar sus tareas.
+
+Esto decide a dónde se manda a un agente. Impedir por medios técnicos que escriba en otro lado depende de los permisos de su identidad en GitHub, que todavía no existe.

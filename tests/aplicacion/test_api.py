@@ -10,6 +10,7 @@ from typing import Any
 import httpx
 import pytest
 import uvicorn
+from apoyo import SoloTienda
 from fastapi.testclient import TestClient
 from langgraph.checkpoint.sqlite import SqliteSaver
 
@@ -33,10 +34,10 @@ class Sala:
         self.fondo = EnSegundoPlano(
             OrquestadorLangGraph(self.bitacora, ejecutor, SqliteSaver(base), self.bitacora)
         )
-        self.servicio = Servicio(self.bitacora, self.fondo)
+        self.servicio = Servicio(self.bitacora, self.fondo, SoloTienda())
         self.enchufe = socket.create_server(("127.0.0.1", 0))
         puerto = self.enchufe.getsockname()[1]
-        api = crear_api(self.servicio, self.bitacora, self.bitacora, CLAVE)
+        api = crear_api(self.servicio, self.bitacora, self.bitacora, SoloTienda(), CLAVE)
         self.servidor = uvicorn.Server(
             uvicorn.Config(api, log_level="error", timeout_graceful_shutdown=1)
         )
@@ -57,7 +58,12 @@ class Sala:
     def crear(self) -> dict[str, str]:
         r = self.http.post(
             "/api/tareas",
-            json={"id": "T", "historia": "Guardar una tarea", "riesgo": "bajo"},
+            json={
+                "iniciativa": "tienda",
+                "codigo": "T",
+                "historia": "Guardar una tarea",
+                "riesgo": "bajo",
+            },
             headers={"Idempotency-Key": "crear-0001"},
         )
         assert r.status_code == 201, r.text
@@ -65,20 +71,20 @@ class Sala:
 
     def ordenar(self, orden: str, clave: str = "", **cuerpo: str) -> httpx.Response:
         return self.http.post(
-            "/api/tareas/T/ordenes",
+            "/api/tareas/tienda.T/ordenes",
             json={"orden": orden, **cuerpo},
             headers={"Idempotency-Key": clave or f"{orden}-0001"},
         )
 
     def ver(self) -> dict[str, str]:
         assert self.fondo.esperar()
-        return dict(self.http.get("/api/tareas/T").json())
+        return dict(self.http.get("/api/tareas/tienda.T").json())
 
     def leer(self, hasta: str, desde: int = 0) -> list[dict[str, Any]]:
         """Lee la transmisión hasta que la tarea llega al estado pedido."""
         avisos: list[dict[str, Any]] = []
         cabeceras = {"Last-Event-ID": str(desde)}
-        with self.http.stream("GET", "/api/tareas/T/eventos", headers=cabeceras) as r:
+        with self.http.stream("GET", "/api/tareas/tienda.T/eventos", headers=cabeceras) as r:
             assert r.headers["content-type"].startswith("text/event-stream")
             for linea in r.iter_lines():
                 if linea.startswith("data: "):
@@ -105,7 +111,7 @@ def test_una_tarea_completa_por_la_api(sala: Sala) -> None:
     pr = sala.ver()
     assert (pr["estado"], pr["fallos"]) == ("pr_por_aprobar", "1")
     assert sala.ordenar("integrar", version=pr["commit"]).json()["estado"] == "integrada"
-    assert [x["id"] for x in sala.http.get("/api/tareas").json()] == ["T"]
+    assert [x["id"] for x in sala.http.get("/api/tareas").json()] == ["tienda.T"]
 
 
 def test_se_ve_en_vivo_lo_que_hace_cada_agente(sala: Sala) -> None:
@@ -139,7 +145,7 @@ def test_al_reconectar_no_se_pierde_ni_se_repite_nada(sala: Sala) -> None:
 def test_sin_la_clave_no_se_entra(sala: Sala) -> None:
     sala.crear()
     for clave in ("", "Bearer", f"Bearer {CLAVE}x", CLAVE):
-        for ruta in ("/api/tareas", "/api/tareas/T", "/api/tareas/T/eventos"):
+        for ruta in ("/api/tareas", "/api/tareas/tienda.T", "/api/tareas/tienda.T/eventos"):
             r = sala.http.get(ruta, headers={"Authorization": clave})
             assert r.status_code == 401
     r = sala.http.get("/api/tareas", headers={"Host": "sitio-ajeno.example"})
@@ -149,7 +155,9 @@ def test_sin_la_clave_no_se_entra(sala: Sala) -> None:
 def test_la_pantalla_se_sirve_sin_datos_y_con_protecciones(tmp_path: Path, sala: Sala) -> None:
     (tmp_path / "web").mkdir()
     (tmp_path / "web" / "index.html").write_text("<p>sala</p>", encoding="utf-8")
-    api = crear_api(sala.servicio, sala.bitacora, sala.bitacora, CLAVE, tmp_path / "web")
+    api = crear_api(
+        sala.servicio, sala.bitacora, sala.bitacora, SoloTienda(), CLAVE, tmp_path / "web"
+    )
     cliente = TestClient(api, base_url="http://127.0.0.1")
     r = cliente.get("/")
     assert (r.status_code, r.text) == (200, "<p>sala</p>")
@@ -169,11 +177,11 @@ def test_los_errores_explican_y_no_cambian_nada(sala: Sala) -> None:
     assert sala.http.get("/api/tareas/NADA/eventos").status_code == 404
     alto = sala.http.post(
         "/api/tareas",
-        json={"id": "R", "historia": "x", "riesgo": "alto"},
+        json={"iniciativa": "tienda", "codigo": "R", "historia": "x", "riesgo": "alto"},
         headers={"Idempotency-Key": "crear-0002"},
     )
     assert alto.status_code == 409
-    sin_clave = sala.http.post("/api/tareas/T/ordenes", json={"orden": "cancelar"})
+    sin_clave = sala.http.post("/api/tareas/tienda.T/ordenes", json={"orden": "cancelar"})
     assert sin_clave.status_code == 422
 
 
@@ -199,7 +207,7 @@ def test_un_error_del_agente_se_publica_sin_su_mensaje(tmp_path: Path) -> None:
         t = s.crear()
         s.ordenar("aprobar_historia", version=t["historia"])
         assert s.ver()["estado"] == "planeando"
-        avisos = [dict(p.datos) for p in s.bitacora.desde("T", 0)]
+        avisos = [dict(p.datos) for p in s.bitacora.desde("tienda.T", 0)]
         assert avisos[-1]["resultado"] == "error"
         assert "privado" not in json.dumps(avisos)
         s.ordenar("continuar")
@@ -245,7 +253,7 @@ def test_al_arrancar_se_retoma_lo_que_quedo_a_medias(tmp_path: Path) -> None:
     antes.cerrar()
     despues = Sala(tmp_path, EjecutorSimulado())
     try:
-        assert despues.servicio.retomar() == ["T"]
+        assert despues.servicio.retomar() == ["tienda.T"]
         assert despues.ver()["estado"] == "plan_por_aprobar"
         assert despues.servicio.retomar() == []
     finally:
@@ -254,4 +262,31 @@ def test_al_arrancar_se_retoma_lo_que_quedo_a_medias(tmp_path: Path) -> None:
 
 def test_la_clave_no_puede_ser_corta(sala: Sala) -> None:
     with pytest.raises(ValueError, match="24"):
-        crear_api(sala.servicio, sala.bitacora, sala.bitacora, "corta")
+        crear_api(sala.servicio, sala.bitacora, sala.bitacora, SoloTienda(), "corta")
+
+
+def test_cada_tarea_dice_en_que_repo_se_trabaja(tmp_path: Path) -> None:
+    vistos: list[tuple[str, str]] = []
+
+    class Anota(EjecutorSimulado):
+        def planear(self, encargo: Encargo) -> Entrega:
+            vistos.append((encargo.tarea, encargo.repo))
+            return super().planear(encargo)
+
+    s = Sala(tmp_path, Anota())
+    try:
+        tienda = {"id": "tienda", "nombre": "Tienda", "repo": "a/tienda"}
+        assert s.http.get("/api/iniciativas").json() == [tienda]
+        t = s.crear()
+        assert (t["codigo"], t["iniciativa"], t["repo"]) == ("T", "tienda", "a/tienda")
+        s.ordenar("aprobar_historia", version=t["historia"])
+        assert s.leer("plan_por_aprobar")[0]["datos"]["repo"] == "a/tienda"
+        assert vistos == [("T", "a/tienda")]
+        ajena = s.http.post(
+            "/api/tareas",
+            json={"iniciativa": "otra", "codigo": "T", "historia": "x", "riesgo": "bajo"},
+            headers={"Idempotency-Key": "crear-0003"},
+        )
+        assert ajena.status_code == 404
+    finally:
+        s.cerrar()

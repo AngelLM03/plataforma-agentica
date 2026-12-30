@@ -8,8 +8,14 @@ export type Aviso = {
   datos: Record<string, string>;
 };
 
+export type Iniciativa = { id: string; nombre: string; repo: string };
+
 export type Detalle = {
   id: string;
+  /** El identificador dentro de su iniciativa: dos iniciativas pueden tener su HU-01. */
+  codigo: string;
+  iniciativa: string;
+  repo: string;
   estado: string;
   historia: string;
   historia_texto: string;

@@ -4,6 +4,7 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
+from apoyo import SoloTienda
 from langgraph.checkpoint.sqlite import SqliteSaver
 
 from plataforma.adaptadores.bitacora_sqlite import BitacoraSqlite
@@ -36,15 +37,19 @@ class Sistema:
         self.grafo = OrquestadorLangGraph(
             self.bitacora, ejecutor or EjecutorSimulado(), SqliteSaver(base), self.bitacora
         )
-        self.servicio = Servicio(self.bitacora, self.grafo)
+        self.servicio = Servicio(self.bitacora, self.grafo, SoloTienda())
 
     def hasta_plan(self, limites: Limites | None = None) -> Tarea:
-        self.servicio.crear("T", HISTORIA, Riesgo.BAJO, actor=YO, clave="crear", limites=limites)
-        return self.servicio.aprobar_historia("T", huella(HISTORIA), actor=YO, clave="historia")
+        self.servicio.crear(
+            "tienda", "T", HISTORIA, Riesgo.BAJO, actor=YO, clave="crear", limites=limites
+        )
+        return self.servicio.aprobar_historia(
+            "tienda.T", huella(HISTORIA), actor=YO, clave="historia"
+        )
 
     def aprobar_plan(self, t: Tarea, clave: str = "plan") -> Tarea:
         assert t.plan
-        return self.servicio.aprobar_plan("T", t.plan, actor=YO, clave=clave)
+        return self.servicio.aprobar_plan("tienda.T", t.plan, actor=YO, clave=clave)
 
 
 def test_de_la_historia_a_la_integracion(tmp_path: Path) -> None:
@@ -55,7 +60,7 @@ def test_de_la_historia_a_la_integracion(tmp_path: Path) -> None:
     assert (t.estado, t.fallos) == (Estado.PR_POR_APROBAR, 0)
     assert t.costo == Decimal("0.25")  # Cinco agentes, 0.05 cada uno.
     assert t.commit
-    t = s.servicio.integrar("T", t.commit, actor=YO, clave="integrar")
+    t = s.servicio.integrar("tienda.T", t.commit, actor=YO, clave="integrar")
     assert t.estado is Estado.INTEGRADA
 
 
@@ -69,7 +74,7 @@ def test_tres_fallos_detienen_y_una_persona_reanuda(tmp_path: Path) -> None:
     s = Sistema(tmp_path, EjecutorSimulado(fallos=3))
     t = s.aprobar_plan(s.hasta_plan())
     assert t.estado is Estado.BLOQUEADA
-    t = s.servicio.reanudar("T", Limites(costo=Decimal(5)), actor=YO, clave="reanudar")
+    t = s.servicio.reanudar("tienda.T", Limites(costo=Decimal(5)), actor=YO, clave="reanudar")
     assert t.estado is Estado.PLAN_POR_APROBAR
     assert s.aprobar_plan(t, "plan-2").estado is Estado.PR_POR_APROBAR
 
@@ -83,7 +88,9 @@ def test_el_comentario_llega_al_planificador(tmp_path: Path) -> None:
     s = Sistema(tmp_path)
     t = s.hasta_plan()
     assert t.plan
-    nuevo = s.servicio.pedir_cambios("T", t.plan, "Agrega un tope", actor=YO, clave="cambios")
+    nuevo = s.servicio.pedir_cambios(
+        "tienda.T", t.plan, "Agrega un tope", actor=YO, clave="cambios"
+    )
     assert nuevo.estado is Estado.PLAN_POR_APROBAR
     assert nuevo.plan and nuevo.plan != t.plan
     assert "Agrega un tope" in s.bitacora.leer_texto(nuevo.plan)
@@ -140,7 +147,7 @@ def test_cancelar_descarta_el_trabajo_en_curso(tmp_path: Path) -> None:
 
     class Cancelado(EjecutorSimulado):
         def programar(self, encargo: Encargo) -> Entrega:
-            t = bitacora.leer("T")
+            t = bitacora.leer("tienda.T")
             fin = t.cancelar("alto", actor=YO, clave="alto", momento=t.eventos[-1].momento)
             bitacora.guardar(len(t.eventos), fin)
             return super().programar(encargo)
@@ -160,8 +167,8 @@ def test_un_cierre_a_medio_paso_se_retoma(tmp_path: Path) -> None:
     with pytest.raises(ConnectionError):
         s.aprobar_plan(s.hasta_plan())
     otro = Sistema(tmp_path)
-    assert otro.bitacora.leer("T").estado is Estado.PROGRAMANDO
-    assert otro.servicio.continuar("T").estado is Estado.PR_POR_APROBAR
+    assert otro.bitacora.leer("tienda.T").estado is Estado.PROGRAMANDO
+    assert otro.servicio.continuar("tienda.T").estado is Estado.PR_POR_APROBAR
 
 
 def test_la_bitacora_detecta_conflictos_y_no_se_edita(tmp_path: Path) -> None:
@@ -172,7 +179,7 @@ def test_la_bitacora_detecta_conflictos_y_no_se_edita(tmp_path: Path) -> None:
     with pytest.raises(Conflicto):
         s.bitacora.guardar(2, viejo.cancelar("", actor=YO, clave="z", momento=momento))
     with pytest.raises(Conflicto):
-        s.servicio.crear("T", HISTORIA, Riesgo.BAJO, actor=YO, clave="otra")
+        s.servicio.crear("tienda", "T", HISTORIA, Riesgo.BAJO, actor=YO, clave="otra")
     with pytest.raises(NoExiste):
         s.bitacora.leer("nada")
     base = sqlite3.connect(tmp_path / "bitacora.sqlite")
@@ -192,7 +199,7 @@ def test_un_plan_de_una_vuelta_anterior_se_descarta(tmp_path: Path) -> None:
             pedidos.append(encargo)
             if len(pedidos) > 1:
                 return super().planear(encargo)
-            t = bitacora.leer("T")
+            t = bitacora.leer("tienda.T")
             momento = t.eventos[-1].momento
             ci = Actor(Clase.SISTEMA, "ci")
             fin = t.registrar_consumo(0, Decimal(2), actor=ci, clave="gasto", momento=momento)
@@ -227,7 +234,7 @@ def test_al_retomar_no_se_repite_lo_que_ya_termino(tmp_path: Path) -> None:
     s = Sistema(tmp_path, SeCaeSeguridad())
     with pytest.raises(ConnectionError):
         s.aprobar_plan(s.hasta_plan())
-    assert Sistema(tmp_path, SeCaeSeguridad()).servicio.continuar("T").estado is (
+    assert Sistema(tmp_path, SeCaeSeguridad()).servicio.continuar("tienda.T").estado is (
         Estado.PR_POR_APROBAR
     )
     assert len(probadas) == 1
@@ -241,6 +248,6 @@ def test_el_informe_no_mezcla_entregas_distintas(tmp_path: Path) -> None:
     s = Sistema(tmp_path, FallaLaSegunda())
     t = s.aprobar_plan(s.hasta_plan())
     assert t.commit
-    t = s.servicio.pedir_cambios("T", t.commit, "Renombrar", actor=YO, clave="cambios")
+    t = s.servicio.pedir_cambios("tienda.T", t.commit, "Renombrar", actor=YO, clave="cambios")
     detalles = [e.datos["detalle"] for e in t.eventos if e.tipo is Tipo.VERIFICACION_REGISTRADA]
     assert ["revisor" in d for d in detalles] == [True, False, True]

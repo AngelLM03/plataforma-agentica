@@ -1,13 +1,25 @@
 """Reglas de la plataforma. Solo usa la biblioteca estándar."""
 
-from .modelo import Actor, Clase, Estado, Evento, Limites, Riesgo, Tipo, huella
-from .tarea import ReglaIncumplida, Tarea
+from .iniciativa import Iniciativa
+from .modelo import (
+    Actor,
+    Clase,
+    Estado,
+    Evento,
+    Limites,
+    ReglaIncumplida,
+    Riesgo,
+    Tipo,
+    huella,
+)
+from .tarea import Tarea
 
 __all__ = [
     "Actor",
     "Clase",
     "Estado",
     "Evento",
+    "Iniciativa",
     "Limites",
     "ReglaIncumplida",
     "Riesgo",

@@ -1,4 +1,4 @@
-import type { Aviso, Detalle } from "./eventos";
+import type { Aviso, Detalle, Iniciativa } from "./eventos";
 
 export class Rechazo extends Error {
   constructor(
@@ -54,10 +54,12 @@ export type Orden =
   | "cancelar"
   | "continuar";
 
+export const listarIniciativas = () =>
+  pedir("/iniciativas").then((r) => r.json() as Promise<Iniciativa[]>);
 export const listar = () => pedir("/tareas").then((r) => r.json() as Promise<Detalle[]>);
 export const ver = (id: string) =>
   pedir(`/tareas/${encodeURIComponent(id)}`).then((r) => r.json() as Promise<Detalle>);
-export const crear = (tarea: { id: string; historia: string; riesgo: string }) =>
+export const crear = (tarea: { iniciativa: string; codigo: string; historia: string; riesgo: string }) =>
   enviar("/tareas", tarea, crypto.randomUUID());
 export const ordenar = (id: string, orden: Orden, version = "", comentario = "") =>
   enviar(
