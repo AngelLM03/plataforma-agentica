@@ -52,6 +52,8 @@ python -m pip install -e . --group dev
 pytest
 ```
 
+Las pruebas del contenedor se omiten salvo que haya Docker y definas `PLATAFORMA_IMAGEN_PRUEBA` con una imagen ya descargada, por ejemplo `python:3.13-slim`.
+
 Compila la pantalla una vez y arranca la plataforma con el agente simulado:
 
 ```bash
