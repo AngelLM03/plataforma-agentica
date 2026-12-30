@@ -1,3 +1,37 @@
 # Plataforma agéntica
 
-Plataforma para desarrollar software con agentes y supervisión humana.
+Plataforma personal para desarrollar software con agentes y supervisión humana. Un equipo de agentes planea, programa, prueba y revisa. Una persona aprueba cada paso importante y todo se puede ver en vivo.
+
+> Estado: fase de definición. Hay decisiones y reglas, todavía no hay código.
+
+## Cómo funciona
+
+```mermaid
+flowchart LR
+  T[Tarea] --> P[Planificador]
+  P --> A1{Persona aprueba el plan}
+  A1 -- pide cambios --> P
+  A1 -- aprueba --> C[Programador]
+  C --> Q[Pruebas]
+  C --> S[Seguridad]
+  Q -- falla --> C
+  Q --> R[Revisor]
+  S --> R
+  R --> A2{Persona aprueba el PR}
+  A2 -- pide cambios --> C
+  A2 -- integra --> M[main]
+```
+
+## Principios
+
+1. **Las aprobaciones se imponen en código.** Un prompt orienta, pero no es un control.
+2. **Un agente no cambia las reglas que lo controlan.** Por eso los agentes trabajan en otro repositorio.
+3. **Permiso mínimo.** Un agente no integra, no despliega y no ve secretos que no necesita.
+4. **Todo deja rastro.** Cada ejecución liga tarea, plan, cambios, pruebas, costo y quién decidió.
+5. **La autonomía se gana con datos.** Se empieza con el nivel más bajo.
+
+## Documentos
+
+- [Arquitectura](docs/arquitectura.md)
+- [ADR-001: motor de los agentes y dónde corren](docs/adr/0001-motor-y-ejecucion.md)
+- [Reglas para contribuir y para agentes](AGENTS.md)
