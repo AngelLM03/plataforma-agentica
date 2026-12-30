@@ -2,7 +2,7 @@
 
 Plataforma personal para desarrollar software con agentes y supervisión humana. Un equipo de agentes planea, programa, prueba y revisa. Una persona aprueba cada paso importante y todo se puede ver en vivo.
 
-> Estado: en construcción. El flujo completo funciona con un agente simulado. Una API local transmite en vivo lo que hace cada agente. Todavía no usa modelos ni escribe en GitHub.
+> Estado: en construcción. El flujo completo funciona con un agente simulado. La sala de agentes muestra en vivo lo que hace cada uno y permite aprobar, pedir cambios o cancelar. Todavía no usa modelos ni escribe en GitHub.
 
 ## Cómo funciona
 
@@ -40,7 +40,7 @@ flowchart LR
 
 ## Desarrollo
 
-Requiere Python 3.12 o posterior y pip 25.1 o posterior.
+Requiere Python 3.12 o posterior y pip 25.1 o posterior. La pantalla requiere Node 22.
 
 ```bash
 python -m venv .venv
@@ -49,10 +49,11 @@ python -m pip install -e . --group dev
 pytest
 ```
 
-Para arrancar la plataforma en `http://127.0.0.1:8765` con el agente simulado:
+Compila la pantalla una vez y arranca la plataforma con el agente simulado:
 
 ```bash
+cd sala && npm ci && npm test && npm run build && cd ..
 python -m plataforma
 ```
 
-Al iniciar muestra una clave nueva, que va en `Authorization: Bearer <clave>`. Para usar siempre la misma, define `PLATAFORMA_CLAVE`. Los datos se guardan en `.datos/`.
+Al iniciar muestra una dirección con una clave nueva; ábrela en el navegador. Quien llame a la API sin la pantalla envía la clave en `Authorization: Bearer <clave>`. Para usar siempre la misma, define `PLATAFORMA_CLAVE`. Los datos se guardan en `.datos/`.

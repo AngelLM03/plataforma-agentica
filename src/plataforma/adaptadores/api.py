@@ -8,11 +8,14 @@ import json
 import time
 from collections.abc import AsyncIterator, Callable
 from hmac import compare_digest
+from pathlib import Path
 from typing import Annotated, Any, Literal
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from starlette.middleware.base import RequestResponseEndpoint
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from plataforma.aplicacion.publicacion import VERSION
@@ -27,8 +30,17 @@ from plataforma.aplicacion.servicio import Servicio
 from plataforma.dominio import Actor, Clase, ReglaIncumplida, Riesgo, Tarea
 
 PERSONA = Actor(Clase.PERSONA, "persona-duena")
-_LATIDO = 15.0
+_LATIDO = 5.0
 _CONSULTA = 0.2
+_WEB = Path(__file__).parents[1] / "web"
+_PROTECCIONES = {
+    "Content-Security-Policy": (
+        "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+        "object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    ),
+    "Referrer-Policy": "no-referrer",
+    "X-Content-Type-Options": "nosniff",
+}
 
 
 class NuevaTarea(BaseModel):
@@ -46,7 +58,11 @@ class Orden(BaseModel):
 
 
 def crear_api(
-    servicio: Servicio, bitacora: Bitacora, publicaciones: Publicaciones, clave: str
+    servicio: Servicio,
+    bitacora: Bitacora,
+    publicaciones: Publicaciones,
+    clave: str,
+    web: Path = _WEB,
 ) -> FastAPI:
     if len(clave) < 24:
         raise ValueError("La clave de la API necesita al menos 24 caracteres")
@@ -64,6 +80,12 @@ def crear_api(
     )
     # Evita que una página ajena use un dominio falso para hablar con esta API local.
     api.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+
+    @api.middleware("http")
+    async def proteger(peticion: Request, seguir: RequestResponseEndpoint) -> Response:
+        respuesta = await seguir(peticion)
+        respuesta.headers.update(_PROTECCIONES)
+        return respuesta
 
     @api.exception_handler(NoExiste)
     async def no_existe(_: Request, error: Exception) -> JSONResponse:
@@ -123,6 +145,9 @@ def crear_api(
             headers={"Cache-Control": "no-store"},
         )
 
+    # La pantalla no contiene datos: sin la clave solo muestra la entrada.
+    if web.is_dir():
+        api.mount("/", StaticFiles(directory=web, html=True))
     return api
 
 
