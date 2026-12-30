@@ -29,7 +29,7 @@ from plataforma.aplicacion.puertos import (
     Publicado,
 )
 from plataforma.aplicacion.servicio import Servicio
-from plataforma.dominio import Actor, Clase, ReglaIncumplida, Riesgo, Tarea
+from plataforma.dominio import Actor, Clase, Limites, ReglaIncumplida, Riesgo, Tarea
 
 PERSONA = Actor(Clase.PERSONA, "persona-duena")
 _LATIDO = 5.0
@@ -56,7 +56,13 @@ class NuevaTarea(BaseModel):
 
 class Orden(BaseModel):
     orden: Literal[
-        "aprobar_historia", "aprobar_plan", "pedir_cambios", "integrar", "cancelar", "continuar"
+        "aprobar_historia",
+        "aprobar_plan",
+        "pedir_cambios",
+        "integrar",
+        "cancelar",
+        "continuar",
+        "reanudar",
     ]
     version: str = Field(default="", max_length=200)
     comentario: str = Field(default="", max_length=5_000)
@@ -142,6 +148,7 @@ def crear_api(
             "integrar": lambda: servicio.integrar(id, o.version, **quien),
             "cancelar": lambda: servicio.cancelar(id, o.comentario, **quien),
             "continuar": lambda: servicio.continuar(id),
+            "reanudar": lambda: servicio.reanudar(id, _mas_margen(bitacora.leer(id)), **quien),
         }
         bitacora.leer(id)
         return _detalle(acciones[o.orden](), bitacora)
@@ -183,6 +190,12 @@ async def _transmitir(publicaciones: Publicaciones, id: str, numero: int) -> Asy
             ultimo = time.monotonic()
             yield ": sigo aquí\n\n"
         await asyncio.sleep(_CONSULTA)
+
+
+def _mas_margen(t: Tarea) -> Limites:
+    """Lo ya consumido más un tope inicial completo. La sala muestra esta cifra antes de pedirlo."""
+    margen = Limites()
+    return Limites(margen.fallos, t.segundos + margen.segundos, t.costo + margen.costo)
 
 
 def _aviso(p: Publicado) -> dict[str, Any]:

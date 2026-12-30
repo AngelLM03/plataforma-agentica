@@ -52,7 +52,8 @@ export type Orden =
   | "pedir_cambios"
   | "integrar"
   | "cancelar"
-  | "continuar";
+  | "continuar"
+  | "reanudar";
 
 export const listarIniciativas = () =>
   pedir("/iniciativas").then((r) => r.json() as Promise<Iniciativa[]>);

@@ -75,6 +75,12 @@ PLATAFORMA_EJECUTOR=claude python -m plataforma
 
 En PowerShell, primero `$env:PLATAFORMA_EJECUTOR = "claude"` y después `python -m plataforma`. Con `PLATAFORMA_MODELO` se elige el modelo. Consume tu plan de Claude, y el costo que muestra la sala es una estimación. Nada se sube a GitHub: cada entrega queda en `.datos/repos/`, en la rama `agente/<tarea>`.
 
+Para el uso diario basta un comando. Enciende Docker, abre el navegador con la clave puesta y carga las historias `.md` de una carpeta, que esperan tu aprobación:
+
+```bash
+python herramientas/abrir.py CARPETA_DE_HISTORIAS --entregas CARPETA_DE_INFORMES
+```
+
 Dos programas ayudan a revisar una computadora nueva y dejan un registro en la ruta que les des:
 
 ```bash

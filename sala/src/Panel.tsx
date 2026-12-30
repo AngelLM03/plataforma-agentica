@@ -43,10 +43,12 @@ export function Panel({ vista, detalle, paso, siguiendo, seguir, decidir }: Prop
       {cond === "decide" && (
         <Decision key={vista.estado + vista.plan + vista.commit} {...{ vista, detalle, decidir }} />
       )}
-      {cond === "error" && paso !== "historia" && decidir && (
-        <button className="principal" type="button" onClick={() => void decidir("continuar", "", "")}>
-          Reintentar
-        </button>
+      {cond === "error" && decidir && (
+        <Seguir
+          key={vista.estado + paso}
+          orden={paso === "historia" ? "reanudar" : "continuar"}
+          decidir={decidir}
+        />
       )}
       <ol className="hechos">
         {hechos.map((h) => (
@@ -57,6 +59,41 @@ export function Panel({ vista, detalle, paso, siguiendo, seguir, decidir }: Prop
         ))}
       </ol>
     </aside>
+  );
+}
+
+/** Lo que se puede hacer cuando algo se detuvo. */
+function Seguir({ orden, decidir }: { orden: Orden; decidir: NonNullable<Props["decidir"]> }) {
+  const [error, setError] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const reanudar = orden === "reanudar";
+  return (
+    <section className="decision">
+      <h3>{reanudar ? "¿Le das más margen?" : "¿Lo intentas otra vez?"}</h3>
+      <p>
+        {reanudar
+          ? "Podrá usar hasta 2 USD estimados y 30 minutos más. Vuelve a planear y conserva el código ya entregado."
+          : "El agente repite solo este paso."}
+      </p>
+      <p className="error" aria-live="polite">
+        {error}
+      </p>
+      <button
+        className="principal"
+        type="button"
+        disabled={enviando}
+        onClick={() => {
+          setEnviando(true);
+          setError("");
+          decidir(orden, "", "").catch((e: unknown) => {
+            setError(e instanceof Error ? e.message : "No se pudo enviar. Intenta otra vez.");
+            setEnviando(false);
+          });
+        }}
+      >
+        {enviando ? "Enviando" : reanudar ? "Dar más margen" : "Reintentar"}
+      </button>
+    </section>
   );
 }
 

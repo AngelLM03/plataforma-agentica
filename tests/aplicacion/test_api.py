@@ -5,6 +5,7 @@ import sqlite3
 import threading
 import time
 from collections.abc import Iterator
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -20,7 +21,7 @@ from plataforma.adaptadores.bitacora_sqlite import BitacoraSqlite
 from plataforma.adaptadores.grafo import OrquestadorLangGraph
 from plataforma.adaptadores.segundo_plano import EnSegundoPlano
 from plataforma.adaptadores.simulado import EjecutorSimulado
-from plataforma.aplicacion.puertos import Encargo, Entrega
+from plataforma.aplicacion.puertos import Consumo, Encargo, Entrega
 from plataforma.aplicacion.servicio import Servicio
 
 CLAVE = "clave-de-prueba-sin-valor-real"
@@ -305,3 +306,18 @@ def test_la_pantalla_carga_aunque_windows_confunda_los_tipos(tmp_path: Path, sal
     cliente = TestClient(api, base_url="http://127.0.0.1")
     tipos = [cliente.get(f"/a.{e}").headers["content-type"] for e in ("js", "css", "woff2")]
     assert [t.split(";")[0] for t in tipos] == ["text/javascript", "text/css", "font/woff2"]
+
+
+def test_una_tarea_detenida_se_reanuda_con_mas_margen(tmp_path: Path) -> None:
+    s = Sala(tmp_path, EjecutorSimulado(consumo=Consumo(60, Decimal("2.10"))))
+    try:
+        t = s.crear()
+        s.ordenar("aprobar_historia", version=t["historia"])
+        assert s.ver()["estado"] == "bloqueada"
+        assert s.ordenar("reanudar").status_code == 200
+        r = s.ver()
+        assert (r["estado"], r["costo_maximo"]) == ("bloqueada", "4.10")
+        assert s.ordenar("reanudar").status_code == 200  # Repetir la misma orden no suma más.
+        assert s.ver()["costo_maximo"] == "4.10"
+    finally:
+        s.cerrar()

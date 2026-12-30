@@ -34,7 +34,7 @@ Dice qué puede salir mal cuando los agentes trabajen de verdad y qué lo impide
 | 7 | Las pruebas ejecutan código del agente en tu computadora | Todo corre en un contenedor sin red, claves, privilegios ni acceso a tus carpetas | Listo; falta usarlo con agentes reales |
 | 8 | Apruebas una cosa y se integra otra | La aprobación vale para una huella exacta | Listo en la plataforma; falta exigirlo al integrar en GitHub |
 | 9 | Un agente entra en un ciclo y gasta de más | Tope por tarea, tres fallos y cancelación | Listo; falta probar la interrupción con Claude real |
-| 10 | Un tercero abre un issue o PR y arranca un agente | Nada externo inicia una ejecución; solo la sala | Listo; falta probarlo (N-7) |
+| 10 | Un tercero abre un issue o PR y arranca un agente | Nada externo inicia una ejecución; solo la sala. Una historia cargada desde una carpeta espera tu aprobación | Listo; falta probarlo (N-7) |
 | 11 | Una página abierta en tu navegador da órdenes a la plataforma | Clave obligatoria, solo atiende en tu equipo y rechaza otros dominios | Listo |
 | 12 | Aprobar se vuelve costumbre y dejas de leer | Planes cortos, archivos primero y hallazgos que bloquean por separado | Parcial |
 

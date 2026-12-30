@@ -71,7 +71,11 @@ export function Sala({ avisos, detalle, titulo, nota, vivo, desconectada, decidi
   const vista = useMemo(() => vistaEn(avisos, cuando, cuando[hasta] ?? -1), [avisos, cuando, hasta]);
   const activos = trabajando(vista);
   const decide = DECIDE[vista.estado];
-  const foco = decide ?? activos[0] ?? (vista.estado === "integrada" ? "main" : undefined);
+  const detenida = vista.estado === "bloqueada";
+  const foco =
+    decide ??
+    activos[0] ??
+    (vista.estado === "integrada" ? "main" : detenida ? "historia" : undefined);
   const paso = siguiendo ? (foco ?? elegido) : elegido;
   useEffect(() => {
     if (siguiendo && foco) setElegido(foco);
@@ -117,7 +121,7 @@ export function Sala({ avisos, detalle, titulo, nota, vivo, desconectada, decidi
         <section className={`mapa ${desconectada ? "corte" : ""}`} aria-label="Recorrido de la tarea entre agentes">
           <button
             type="button"
-            className={`aviso ${desconectada ? "corte" : decide ? "decide" : ""}`}
+            className={`aviso ${desconectada ? "corte" : decide || detenida ? "decide" : ""}`}
             onClick={() => {
               setSiguiendo(true);
               document.getElementById("detalle")?.scrollIntoView({ block: "nearest" });
