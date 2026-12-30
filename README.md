@@ -33,5 +33,6 @@ flowchart LR
 ## Documentos
 
 - [Arquitectura](docs/arquitectura.md)
+- [Gobierno: qué pueden hacer los agentes y quién aprueba](docs/gobierno.md)
 - [ADR-001: motor de los agentes y dónde corren](docs/adr/0001-motor-y-ejecucion.md)
 - [Reglas para contribuir y para agentes](AGENTS.md)
