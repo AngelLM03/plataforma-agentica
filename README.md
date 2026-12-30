@@ -35,6 +35,7 @@ flowchart LR
 - [Arquitectura](docs/arquitectura.md)
 - [Gobierno: qué pueden hacer los agentes y quién aprueba](docs/gobierno.md)
 - [El equipo de agentes: qué hace cada uno y sus límites](docs/agentes.md)
+- [Skills: cómo trabaja cada agente](skills/README.md)
 - [Contrato de eventos en vivo](docs/eventos.md)
 - [ADR-001: motor de los agentes y dónde corren](docs/adr/0001-motor-y-ejecucion.md)
 - [Reglas para contribuir y para agentes](AGENTS.md)
