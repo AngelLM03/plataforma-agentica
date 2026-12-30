@@ -22,7 +22,7 @@ packages = ["src/plataforma"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", "tests"]
 
 [tool.mypy]
 strict = true

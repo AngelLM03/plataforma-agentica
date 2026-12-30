@@ -11,20 +11,31 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime
 from decimal import Decimal
 
-from .modelo import Actor, Clase, Estado, Evento, Limites, Riesgo, Tipo, huella
+from .iniciativa import Iniciativa
+from .modelo import (
+    Actor,
+    Clase,
+    Estado,
+    Evento,
+    Limites,
+    ReglaIncumplida,
+    Riesgo,
+    Tipo,
+    huella,
+)
 
 TRABAJANDO = frozenset({Estado.PLANEANDO, Estado.PROGRAMANDO, Estado.VERIFICANDO})
 CERRADA = frozenset({Estado.INTEGRADA, Estado.CANCELADA})
 REGLAS = Actor(Clase.SISTEMA, "reglas")
 
 
-class ReglaIncumplida(Exception):
-    """La orden no se puede cumplir. La tarea queda igual."""
-
-
 @dataclass(frozen=True)
 class Tarea:
+    """`iniciativa` y `repo` se fijan al crear: ningún evento posterior los cambia."""
+
     id: str = ""
+    iniciativa: str = ""
+    repo: str = ""
     estado: Estado = Estado.LISTA
     limites: Limites = field(default_factory=Limites)
     historia: str = ""
@@ -36,6 +47,11 @@ class Tarea:
     eventos: tuple[Evento, ...] = ()
 
     @property
+    def codigo(self) -> str:
+        """El identificador dentro de su iniciativa."""
+        return self.id.removeprefix(f"{self.iniciativa}.")
+
+    @property
     def trabajando(self) -> bool:
         """Indica si le toca a un agente y no a una persona."""
         return self.estado in TRABAJANDO
@@ -45,7 +61,8 @@ class Tarea:
     @classmethod
     def crear(
         cls,
-        id: str,
+        iniciativa: Iniciativa,
+        codigo: str,
         historia: str,
         riesgo: Riesgo,
         *,
@@ -56,10 +73,17 @@ class Tarea:
     ) -> "Tarea":
         if riesgo is Riesgo.ALTO:
             raise ReglaIncumplida("Una tarea de riesgo alto no se asigna a un agente")
-        if not id.strip() or not historia.strip():
+        if not codigo.strip() or not historia.strip():
             raise ReglaIncumplida("La tarea necesita identificador e historia")
         tope = limites or Limites()
-        datos = {"id": id, "historia": huella(historia), "riesgo": riesgo, **_escribir(tope)}
+        datos = {
+            "id": f"{iniciativa.id}.{codigo}",
+            "iniciativa": iniciativa.id,
+            "repo": iniciativa.repo,
+            "historia": huella(historia),
+            "riesgo": riesgo,
+            **_escribir(tope),
+        }
         return cls()._registrar(Tipo.CREADA, actor, clave, momento, datos)
 
     @classmethod
@@ -230,7 +254,15 @@ class Tarea:
         d = e.datos
         match e.tipo:
             case Tipo.CREADA:
-                return replace(t, id=d["id"], historia=d["historia"], limites=_leer(d))
+                return replace(
+                    t,
+                    id=d["id"],
+                    # Las tareas anteriores a las iniciativas no traen estos datos.
+                    iniciativa=d.get("iniciativa", ""),
+                    repo=d.get("repo", ""),
+                    historia=d["historia"],
+                    limites=_leer(d),
+                )
             case Tipo.HISTORIA_APROBADA:
                 return replace(t, estado=Estado.PLANEANDO)
             case Tipo.PLAN_ENTREGADO:

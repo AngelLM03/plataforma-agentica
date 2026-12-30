@@ -23,7 +23,7 @@ def resumir(tarea: Tarea, antes: int) -> Iterator[tuple[str, datetime, dict[str,
             "plan": t.plan or "",
             "commit": t.commit or "",
         }
-        for extra in ("comentario", "detalle", "motivo", "paso"):
+        for extra in ("comentario", "detalle", "motivo", "paso", "iniciativa", "repo"):
             if extra in evento.datos:
                 datos[extra] = evento.datos[extra]
         yield f"tarea.{evento.tipo}", evento.momento, datos

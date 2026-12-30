@@ -236,7 +236,8 @@ class OrquestadorLangGraph:
         comentarios = [e.datos["comentario"] for e in tarea.eventos if "comentario" in e.datos]
         entregas = sum(e.tipo is Tipo.CODIGO_ENTREGADO for e in tarea.eventos)
         return Encargo(
-            tarea=tarea.id,
+            tarea=tarea.codigo,
+            repo=tarea.repo,
             historia=self._bitacora.leer_texto(tarea.historia),
             plan=self._bitacora.leer_texto(tarea.plan) if tarea.plan else "",
             comentario=comentarios[-1] if comentarios else "",

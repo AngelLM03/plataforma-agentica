@@ -7,9 +7,9 @@ ambos pasos, `continuar` retoma el trabajo sin volver a preguntar.
 from collections.abc import Callable
 from datetime import UTC, datetime
 
-from plataforma.dominio import Actor, Limites, Riesgo, Tarea
+from plataforma.dominio import Actor, Limites, ReglaIncumplida, Riesgo, Tarea
 
-from .puertos import Bitacora, Conflicto, Orquestador
+from .puertos import Bitacora, Conflicto, Iniciativas, NoExiste, Orquestador
 
 
 def ahora() -> datetime:
@@ -32,13 +32,17 @@ def cambiar(bitacora: Bitacora, id: str, orden: Callable[[Tarea], Tarea]) -> Tar
 
 
 class Servicio:
-    def __init__(self, bitacora: Bitacora, orquestador: Orquestador) -> None:
+    def __init__(
+        self, bitacora: Bitacora, orquestador: Orquestador, iniciativas: Iniciativas
+    ) -> None:
+        self._iniciativas = iniciativas
         self._bitacora = bitacora
         self._orquestador = orquestador
 
     def crear(
         self,
-        id: str,
+        iniciativa: str,
+        codigo: str,
         historia: str,
         riesgo: Riesgo,
         *,
@@ -47,10 +51,20 @@ class Servicio:
         limites: Limites | None = None,
     ) -> Tarea:
         tarea = Tarea.crear(
-            id, historia, riesgo, actor=actor, clave=clave, momento=ahora(), limites=limites
+            self._iniciativas.buscar(iniciativa),
+            codigo,
+            historia,
+            riesgo,
+            actor=actor,
+            clave=clave,
+            momento=ahora(),
+            limites=limites,
         )
         self._bitacora.guardar_texto(historia)
-        self._bitacora.guardar(0, tarea)
+        try:
+            self._bitacora.guardar(0, tarea)
+        except Conflicto as error:
+            raise Conflicto(f"Ya existe la tarea {codigo} en {iniciativa}") from error
         return tarea
 
     def aprobar_historia(self, id: str, version: str, *, actor: Actor, clave: str) -> Tarea:
@@ -84,22 +98,46 @@ class Servicio:
         )
 
     def cancelar(self, id: str, motivo: str, *, actor: Actor, clave: str) -> Tarea:
-        return self._ordenar(
-            id, lambda t: t.cancelar(motivo, actor=actor, clave=clave, momento=ahora())
+        """Siempre se puede, aunque el repositorio ya no esté permitido."""
+        cambiar(
+            self._bitacora,
+            id,
+            lambda t: t.cancelar(motivo, actor=actor, clave=clave, momento=ahora()),
         )
+        self._orquestador.avanzar(id)
+        return self._bitacora.leer(id)
 
     def continuar(self, id: str) -> Tarea:
         """Retoma una tarea después de un reinicio."""
+        self._exigir_permiso(self._bitacora.leer(id))
         self._orquestador.avanzar(id)
         return self._bitacora.leer(id)
 
     def retomar(self) -> list[str]:
         """Al arrancar, continúa las tareas que se quedaron a medio trabajo."""
-        activas = [i for i in self._bitacora.tareas() if self._bitacora.leer(i).trabajando]
+        tareas = [self._bitacora.leer(i) for i in self._bitacora.tareas()]
+        activas = [t.id for t in tareas if t.trabajando and self._permitida(t)]
         for id in activas:
             self._orquestador.avanzar(id)
         return activas
 
     def _ordenar(self, id: str, orden: Callable[[Tarea], Tarea]) -> Tarea:
-        cambiar(self._bitacora, id, orden)
+        def revisar(t: Tarea) -> Tarea:
+            self._exigir_permiso(t)
+            return orden(t)
+
+        cambiar(self._bitacora, id, revisar)
         return self.continuar(id)
+
+    def _permitida(self, t: Tarea) -> bool:
+        try:
+            return self._iniciativas.buscar(t.iniciativa).repo == t.repo
+        except NoExiste:
+            return False
+
+    def _exigir_permiso(self, t: Tarea) -> None:
+        if not self._permitida(t):
+            repo = t.repo or "un repositorio sin definir"
+            raise ReglaIncumplida(
+                f"Los agentes no pueden trabajar en {repo}. Revisa la lista de iniciativas"
+            )

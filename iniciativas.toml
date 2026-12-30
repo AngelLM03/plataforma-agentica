@@ -1,0 +1,6 @@
+# Repositorios donde los agentes pueden trabajar. Agregar uno se decide por PR.
+# Este archivo es público: para una iniciativa privada usa otro archivo y PLATAFORMA_INICIATIVAS.
+
+[lm-dev]
+nombre = "LM-Dev"
+repo = "AngelLM03/LM-Dev"

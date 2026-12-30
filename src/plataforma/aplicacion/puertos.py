@@ -6,7 +6,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Protocol
 
-from plataforma.dominio import Tarea
+from plataforma.dominio import Iniciativa, Tarea
 
 
 class Conflicto(Exception):
@@ -29,12 +29,13 @@ def _callar(texto: str) -> None:
 
 @dataclass(frozen=True)
 class Encargo:
-    """Lo que recibe un agente.
+    """Lo que recibe un agente. Solo puede escribir en `repo`.
 
     `intento` empieza en 1 y crece con cada entrega. `avisar` cuenta en vivo qué está haciendo.
     """
 
     tarea: str
+    repo: str
     historia: str
     plan: str
     comentario: str
@@ -86,6 +87,11 @@ class Bitacora(Protocol):
 
     def tareas(self) -> list[str]:
         """Identificadores de todas las tareas, de la más antigua a la más nueva."""
+
+
+class Iniciativas(Protocol):
+    def todas(self) -> list[Iniciativa]: ...
+    def buscar(self, id: str) -> Iniciativa: ...
 
 
 class Publicaciones(Protocol):

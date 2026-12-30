@@ -1,4 +1,4 @@
-from dataclasses import FrozenInstanceError
+from dataclasses import FrozenInstanceError, replace
 from datetime import UTC, datetime
 from decimal import Decimal
 from itertools import count
@@ -10,6 +10,7 @@ from plataforma.dominio import (
     Actor,
     Clase,
     Estado,
+    Iniciativa,
     Limites,
     ReglaIncumplida,
     Riesgo,
@@ -21,6 +22,7 @@ from plataforma.dominio import (
 PERSONA = Actor(Clase.PERSONA, "persona-1")
 AGENTE = Actor(Clase.AGENTE, "programador")
 SISTEMA = Actor(Clase.SISTEMA, "ci")
+TIENDA = Iniciativa("tienda", "Tienda", "a/tienda")
 HISTORIA = "Crear y consultar una tarea"
 _claves = count()
 
@@ -34,7 +36,7 @@ def por(actor: Actor, clave: str | None = None) -> dict[str, Any]:
 
 
 def nueva(**extra: Any) -> Tarea:
-    return Tarea.crear("HU-01", HISTORIA, Riesgo.BAJO, **por(PERSONA), **extra)
+    return Tarea.crear(TIENDA, "HU-01", HISTORIA, Riesgo.BAJO, **por(PERSONA), **extra)
 
 
 def en(estado: Estado, **extra: Any) -> Tarea:
@@ -71,7 +73,7 @@ def test_camino_completo() -> None:
 
 def test_riesgo_alto_no_se_asigna() -> None:
     with pytest.raises(ReglaIncumplida, match="riesgo alto"):
-        Tarea.crear("X", HISTORIA, Riesgo.ALTO, **por(PERSONA))
+        Tarea.crear(TIENDA, "X", HISTORIA, Riesgo.ALTO, **por(PERSONA))
 
 
 @pytest.mark.parametrize("actor", [AGENTE, SISTEMA])
@@ -238,3 +240,10 @@ def test_momento_necesita_zona_horaria() -> None:
 def test_limites_invalidos(malos: dict[str, Any]) -> None:
     with pytest.raises(ValueError, match="mayores"):
         Limites(**malos)
+
+
+def test_una_tarea_anterior_a_las_iniciativas_se_puede_leer() -> None:
+    creada = nueva().eventos[0]
+    datos = {k: v for k, v in creada.datos.items() if k not in ("iniciativa", "repo")}
+    vieja = Tarea.reconstruir([replace(creada, datos=datos | {"id": "HU-01"})])
+    assert (vieja.codigo, vieja.repo) == ("HU-01", "")
