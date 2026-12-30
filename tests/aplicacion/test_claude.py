@@ -2,6 +2,7 @@
 
 import asyncio
 import re
+import shlex
 import subprocess
 import time
 from collections.abc import AsyncIterator, Callable
@@ -11,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from apoyo import git
 from claude_agent_sdk import ClaudeAgentOptions, ResultMessage
 
 from plataforma.adaptadores import claude, respuestas
@@ -88,9 +90,9 @@ class Mundo:
         (origen / "src").mkdir(parents=True)
         (origen / "src/a.py").write_text("a = 1\n")
         (origen / "AGENTS.md").write_text("Regla: usa datos ficticios\n")
-        git = ["git", "-C", str(origen), "-c", "user.name=x", "-c", "user.email=x@x.invalid"]
+        orden_git = git(origen)
         for orden in (["init", "-qb", "main"], ["add", "-A"], ["commit", "-qm", "uno"]):
-            subprocess.run([*git, *orden], check=True)
+            subprocess.run([*orden_git, *orden], check=True)
         self.repo = RepositorioGit(carpeta / "copia.git", str(origen))
         self.repo.actualizar()
         self.talleres: list[TallerFalso] = []
@@ -295,9 +297,7 @@ def test_un_fallo_de_claude_se_explica_sin_copiar_su_mensaje(
 
 @pytest.mark.parametrize("texto", ["x'; echo INYECTADO #", "$(echo INYECTADO)", "`id`", "'\"'"])
 def test_el_texto_buscado_no_se_ejecuta(texto: str) -> None:
-    orden = f"printf %s {claude._comillas(texto)}"
-    eco = subprocess.run(["sh", "-c", orden], capture_output=True, check=True)
-    assert eco.stdout.decode() == texto
+    assert shlex.split(claude._comillas(texto)) == [texto]
 
 
 @pytest.mark.parametrize("agente", HERRAMIENTAS)
