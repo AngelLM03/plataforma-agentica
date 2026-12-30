@@ -1,6 +1,6 @@
 # Arquitectura
 
-Estado: propuesta. Depende de que se acepte el [ADR-001](adr/0001-motor-y-ejecucion.md).
+Estado: aceptada con el [ADR-001](adr/0001-motor-y-ejecucion.md). Falta comprobarla con una prueba pequeña.
 
 ## Componentes
 

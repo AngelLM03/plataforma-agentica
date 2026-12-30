@@ -1,6 +1,6 @@
 # ADR-001: motor de los agentes y dónde corren
 
-- Estado: **propuesto**
+- Estado: **aceptado**
 - Fecha: 30 de diciembre de 2026
 - Decide: Ángel
 
