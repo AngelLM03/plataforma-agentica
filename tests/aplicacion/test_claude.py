@@ -2,6 +2,7 @@
 
 import asyncio
 import re
+import shlex
 import subprocess
 import time
 from collections.abc import AsyncIterator, Callable
@@ -11,12 +12,13 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from apoyo import git
 from claude_agent_sdk import ClaudeAgentOptions, ResultMessage
 
 from plataforma.adaptadores import claude, respuestas
 from plataforma.adaptadores.claude import HERRAMIENTAS, EjecutorClaude
 from plataforma.adaptadores.repositorio_git import ENLACE, Archivo, RepositorioGit
-from plataforma.adaptadores.taller_docker import Resultado
+from plataforma.adaptadores.taller_docker import Resultado, TallerRoto
 from plataforma.aplicacion.puertos import Encargo, NoTermino
 
 SKILLS = Path(__file__).parents[2] / "skills"
@@ -88,9 +90,9 @@ class Mundo:
         (origen / "src").mkdir(parents=True)
         (origen / "src/a.py").write_text("a = 1\n")
         (origen / "AGENTS.md").write_text("Regla: usa datos ficticios\n")
-        git = ["git", "-C", str(origen), "-c", "user.name=x", "-c", "user.email=x@x.invalid"]
+        orden_git = git(origen)
         for orden in (["init", "-qb", "main"], ["add", "-A"], ["commit", "-qm", "uno"]):
-            subprocess.run([*git, *orden], check=True)
+            subprocess.run([*orden_git, *orden], check=True)
         self.repo = RepositorioGit(carpeta / "copia.git", str(origen))
         self.repo.actualizar()
         self.talleres: list[TallerFalso] = []
@@ -196,6 +198,7 @@ def test_los_archivos_cambiados_los_calcula_git(mundo: Mundo) -> None:
     assert mundo.dichos[3][1] == "1\ta = 1"
     assert mundo.repo.arbol(entrega.contenido)["src/buscar.py"].contenido == b"b\n"
     assert "Escribe src/buscar.py" in mundo.avisos
+    assert "Se le negó cambiar src/pagos.py" in mundo.avisos
 
 
 def test_un_comando_que_escribe_fuera_del_plan_se_nota(
@@ -217,6 +220,28 @@ def test_la_segunda_vuelta_parte_de_la_primera(mundo: Mundo) -> None:
     entrega = mundo.ejecutor.programar(replace(mundo.encargo, comentario="Falla 1 prueba"))
     assert set(entrega.archivos) == {"tests/t.py", "src/buscar.py"}
     assert "Falla 1 prueba" in mundo.pedido
+
+
+def test_si_falla_leer_el_trabajo_tambien_se_cobra(
+    mundo: Mundo, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def falla(_: TallerFalso) -> dict[str, Archivo]:
+        raise TallerRoto("código 1")
+
+    monkeypatch.setattr(TallerFalso, "arbol", falla)
+    with pytest.raises(NoTermino, match="leer el trabajo") as fallo:
+        mundo.ejecutor.programar(mundo.encargo)
+    assert fallo.value.consumo.costo == Decimal("0.12")
+
+
+@pytest.mark.parametrize("carpeta", [{}, {"carpeta": ""}, {"carpeta": '""'}, {"carpeta": "."}])
+def test_listar_la_raiz_acepta_las_formas_que_usa_claude(
+    mundo: Mundo, carpeta: dict[str, str]
+) -> None:
+    mundo.usos = [("listar", carpeta), ("listar", {"carpeta": "./src/"})]
+    mundo.ejecutor.programar(mundo.encargo)
+    assert mundo.avisos == ["Mira el proyecto", "Mira src"]
+    assert mundo.talleres[0].comandos[0].startswith("find '.' ")
 
 
 def test_un_enlace_simbolico_no_se_guarda(mundo: Mundo, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -295,9 +320,7 @@ def test_un_fallo_de_claude_se_explica_sin_copiar_su_mensaje(
 
 @pytest.mark.parametrize("texto", ["x'; echo INYECTADO #", "$(echo INYECTADO)", "`id`", "'\"'"])
 def test_el_texto_buscado_no_se_ejecuta(texto: str) -> None:
-    orden = f"printf %s {claude._comillas(texto)}"
-    eco = subprocess.run(["sh", "-c", orden], capture_output=True, check=True)
-    assert eco.stdout.decode() == texto
+    assert shlex.split(claude._comillas(texto)) == [texto]
 
 
 @pytest.mark.parametrize("agente", HERRAMIENTAS)

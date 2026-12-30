@@ -111,6 +111,14 @@ def test_limpiar_borra_lo_que_quedo() -> None:
         t.leer("x")
 
 
+@pytest.mark.parametrize("texto", ["x'; echo INYECTADO #", "$(echo INYECTADO)", "`id`", "'\"'"])
+def test_sh_recibe_el_texto_sin_ejecutarlo(taller: TallerDocker, texto: str) -> None:
+    pytest.importorskip("claude_agent_sdk")
+    from plataforma.adaptadores.claude import _comillas
+
+    assert taller.ejecutar(f"printf %s {_comillas(texto)}").salida == texto
+
+
 def test_no_descarga_imagenes() -> None:
     with pytest.raises(TallerRoto):
         TallerDocker("imagen-que-no-existe:1", {})

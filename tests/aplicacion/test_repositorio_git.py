@@ -2,6 +2,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from apoyo import git
 
 from plataforma.adaptadores.repositorio_git import (
     ENLACE,
@@ -18,9 +19,9 @@ def origen(tmp_path: Path) -> Path:
     (ruta / "src/a.py").write_bytes(b"a = 1\r\n")
     (ruta / "src/ñandú b.py").write_bytes(b"x\n")
     (ruta / ".gitignore").write_text("bin/\n*.log\n")
-    git = ["git", "-C", str(ruta), "-c", "user.name=x", "-c", "user.email=x@x.invalid"]
+    orden_git = git(ruta)
     for orden in (["init", "-qb", "main"], ["add", "-A"], ["commit", "-qm", "uno"]):
-        subprocess.run([*git, *orden], check=True)
+        subprocess.run([*orden_git, *orden], check=True)
     return ruta
 
 
@@ -75,8 +76,8 @@ def test_no_se_aceptan_enlaces_ni_rutas_de_git(repo: RepositorioGit) -> None:
 
 def test_la_base_no_se_mueve_si_main_avanza(repo: RepositorioGit, origen: Path) -> None:
     base = repo.base("T")
-    git = ["git", "-C", str(origen), "-c", "user.name=x", "-c", "user.email=x@x.invalid"]
-    subprocess.run([*git, "commit", "-qm", "dos", "--allow-empty"], check=True)
+    orden_git = git(origen)
+    subprocess.run([*orden_git, "commit", "-qm", "dos", "--allow-empty"], check=True)
     repo.actualizar()
     assert repo.base("T") == base
     assert repo.base("OTRA") != base

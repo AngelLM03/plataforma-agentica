@@ -75,4 +75,11 @@ PLATAFORMA_EJECUTOR=claude python -m plataforma
 
 En PowerShell, primero `$env:PLATAFORMA_EJECUTOR = "claude"` y después `python -m plataforma`. Con `PLATAFORMA_MODELO` se elige el modelo. Consume tu plan de Claude, y el costo que muestra la sala es una estimación. Nada se sube a GitHub: cada entrega queda en `.datos/repos/`, en la rama `agente/<tarea>`.
 
+Dos programas ayudan a revisar una computadora nueva y dejan un registro en la ruta que les des:
+
+```bash
+python herramientas/comprobar.py registro.txt     # sin costo
+python herramientas/prueba_real.py registro.txt   # cuatro llamadas pequeñas a Claude
+```
+
 Los agentes solo trabajan en los repositorios de `iniciativas.toml`. Para usar una lista privada, define `PLATAFORMA_INICIATIVAS` con la ruta de otro archivo.
