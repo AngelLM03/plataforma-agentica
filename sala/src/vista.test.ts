@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Aviso } from "./eventos";
-import { grabacion } from "./grabacion";
+import { grabacion } from "./ejecucionGrabada";
 import { condicion, ESPERA_MAXIMA, frase, tiempos, trabajando, vistaEn } from "./vista";
 
 const avisos = grabacion.avisos;
