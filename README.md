@@ -81,6 +81,13 @@ Para el uso diario basta un comando. Enciende Docker, abre el navegador con la c
 python herramientas/abrir.py CARPETA_DE_HISTORIAS --entregas CARPETA_DE_INFORMES
 ```
 
+Para que los agentes tengan su propia identidad en GitHub, sin usar tu cuenta:
+
+```bash
+python -m pip install -e ".[github]"
+python herramientas/conectar_github.py
+```
+
 Dos programas ayudan a revisar una computadora nueva y dejan un registro en la ruta que les des:
 
 ```bash
