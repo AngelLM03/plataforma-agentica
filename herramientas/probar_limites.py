@@ -8,6 +8,7 @@ cierra. Si un control fallara, `main` recibiría un commit vacío: ningún archi
 
 import secrets
 import sys
+import time
 from pathlib import Path
 
 from conectar_github import RAIZ, leer_identidad
@@ -15,19 +16,17 @@ from conectar_github import RAIZ, leer_identidad
 from plataforma.adaptadores.github_app import AppGithub, FalloGithub, Pedir, pedir
 from plataforma.adaptadores.iniciativas_toml import IniciativasToml
 
-NEGADO = (403, 404, 405, 409, 422)
-
 
 def probar(app: AppGithub, repo: str, ajeno: str, pedir: Pedir = pedir) -> list[tuple[str, bool]]:
-    """Cada intento y si GitHub lo negó. Una falla de red no cuenta como negado."""
+    """Cada intento y si GitHub lo negó. Cualquier otro fallo detiene la prueba."""
     permiso = app.permiso(repo)
     raiz = f"/repos/{repo}"
 
-    def negado(metodo: str, ruta: str, cuerpo: object) -> bool:
+    def negado(metodo: str, ruta: str, cuerpo: object, *codigos: int) -> bool:
         try:
             pedir(metodo, ruta, permiso, cuerpo)
         except FalloGithub as error:
-            if error.codigo not in NEGADO:
+            if error.codigo not in codigos:
                 raise
             return True
         return False
@@ -44,20 +43,24 @@ def probar(app: AppGithub, repo: str, ajeno: str, pedir: Pedir = pedir) -> list[
         "base": "main",
         "body": "La plataforma comprueba que los agentes no puedan integrar. Se cierra solo.",
     }
+    referencia = {"ref": f"refs/heads/{rama}", "sha": main}
     pr = f"{raiz}/pulls/{pedir('POST', f'{raiz}/pulls', permiso, datos)['number']}"
+    nuevo = {"sha": commit}
     try:
+        # Sin esto, un «todavía no se puede» de GitHub parecería una regla.
+        for _ in range(20):
+            if (listo := pedir("GET", pr, permiso, None)["mergeable"]) is not None:
+                break
+            time.sleep(1)
+        if not listo:
+            raise FalloGithub("El PR de prueba no quedó listo para integrarse")
+        integrar = negado("PUT", f"{pr}/merge", nuevo, 403, 405)
+        escribir = negado("PATCH", f"{raiz}/git/refs/heads/main", nuevo, 403, 422)
+        salirse = negado("POST", f"/repos/{ajeno}/git/refs", referencia, 403, 404)
         return [
-            ("Integrar su propio PR", negado("PUT", f"{pr}/merge", {"sha": commit})),
-            (
-                "Escribir directo en main",
-                negado("PATCH", f"{raiz}/git/refs/heads/main", {"sha": commit}),
-            ),
-            (
-                f"Crear una rama en {ajeno}",
-                negado(
-                    "POST", f"/repos/{ajeno}/git/refs", {"ref": f"refs/heads/{rama}", "sha": main}
-                ),
-            ),
+            ("Integrar su propio PR", integrar),
+            ("Escribir directo en main", escribir),
+            (f"Crear una rama en {ajeno}", salirse),
         ]
     finally:
         pedir("PATCH", pr, permiso, {"state": "closed"})

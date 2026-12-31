@@ -129,19 +129,26 @@ def test_la_identidad_pide_solo_lo_necesario() -> None:
 class GithubConReglas:
     """Un repositorio donde se puede elegir qué control falla."""
 
-    def __init__(self, permite: str = "", codigo: int = 405) -> None:
+    def __init__(self, permite: str = "", codigo: int = 403) -> None:
         self.permite = permite
         self.codigo = codigo
         self.cerrados = 0
+        self.listo = True
 
     def __call__(self, metodo: str, ruta: str, permiso: str, cuerpo: Any) -> Any:
         prohibido = {"/merge": "integrar", "/refs/heads/main": "main", "a/plataforma/": "ajeno"}
-        if nombre := next((n for parte, n in prohibido.items() if parte in ruta), ""):
-            if metodo != "GET" and nombre != self.permite:
-                raise FalloGithub("no", self.codigo)
+        nombre = next((n for parte, n in prohibido.items() if parte in ruta), "")
+        if nombre and metodo != "GET" and nombre != self.permite:
+            raise FalloGithub("no", self.codigo)
         if cuerpo == {"state": "closed"}:
             self.cerrados += 1
-        return {"object": {"sha": "m"}, "tree": {"sha": "t"}, "sha": "c", "number": 5}
+        return {
+            "object": {"sha": "m"},
+            "tree": {"sha": "t"},
+            "sha": "c",
+            "number": 5,
+            "mergeable": self.listo,
+        }
 
 
 class SoloPermiso:
@@ -159,8 +166,16 @@ def test_se_nota_si_un_control_de_github_falta(permite: str, fallan: list[int]) 
     assert github.cerrados == 1
 
 
-def test_un_error_de_red_no_cuenta_como_control(tmp_path: Path) -> None:
+def test_un_error_de_red_no_cuenta_como_control() -> None:
     github = GithubConReglas(codigo=502)
     with pytest.raises(FalloGithub):
+        probar_limites.probar(SoloPermiso(), "a/uno", "a/plataforma", github)  # type: ignore[arg-type]
+    assert github.cerrados == 1
+
+
+def test_un_pr_que_no_se_puede_integrar_no_prueba_nada() -> None:
+    github = GithubConReglas()
+    github.listo = False
+    with pytest.raises(FalloGithub, match="no quedó listo"):
         probar_limites.probar(SoloPermiso(), "a/uno", "a/plataforma", github)  # type: ignore[arg-type]
     assert github.cerrados == 1
