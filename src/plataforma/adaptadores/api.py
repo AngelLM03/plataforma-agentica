@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 from starlette.middleware.base import RequestResponseEndpoint
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from plataforma.aplicacion.entrega import Entregador
 from plataforma.aplicacion.publicacion import VERSION
 from plataforma.aplicacion.puertos import (
     Bitacora,
@@ -63,6 +64,7 @@ class Orden(BaseModel):
         "cancelar",
         "continuar",
         "reanudar",
+        "publicar",
     ]
     version: str = Field(default="", max_length=200)
     comentario: str = Field(default="", max_length=5_000)
@@ -75,7 +77,9 @@ def crear_api(
     iniciativas: Iniciativas,
     clave: str,
     web: Path = _WEB,
+    entregador: Entregador | None = None,
 ) -> FastAPI:
+    entregas = entregador or Entregador(bitacora, publicaciones)
     if len(clave) < 24:
         raise ValueError("La clave de la API necesita al menos 24 caracteres")
 
@@ -110,7 +114,12 @@ def crear_api(
 
     @api.get("/api/iniciativas")
     def listar_iniciativas() -> list[dict[str, str]]:
-        return [{"id": i.id, "nombre": i.nombre, "repo": i.repo} for i in iniciativas.todas()]
+        # Dice si aprobar un cambio abre su PR.
+        publica = "si" if entregas.publica else ""
+        return [
+            {"id": i.id, "nombre": i.nombre, "repo": i.repo, "publica": publica}
+            for i in iniciativas.todas()
+        ]
 
     @api.get("/api/tareas")
     def listar() -> list[dict[str, str]]:
@@ -134,6 +143,20 @@ def crear_api(
     def ver(id: str) -> dict[str, str]:
         return _detalle(bitacora.leer(id), bitacora)
 
+    @api.get("/api/tareas/{id}/cambio")
+    def cambio(id: str) -> dict[str, str]:
+        commit = bitacora.leer(id).commit or ""
+        return {"commit": commit, "diferencia": entregas.cambio(id)}
+
+    def integrar(id: str, commit: str, clave: str) -> Tarea:
+        tarea = servicio.integrar(id, commit, actor=PERSONA, clave=clave)
+        entregas.abrir_pr(id)
+        return tarea
+
+    def publicar(id: str) -> Tarea:
+        entregas.reintentar(id)
+        return bitacora.leer(id)
+
     @api.post("/api/tareas/{id}/ordenes")
     def ordenar(
         id: str,
@@ -145,10 +168,11 @@ def crear_api(
             "aprobar_historia": lambda: servicio.aprobar_historia(id, o.version, **quien),
             "aprobar_plan": lambda: servicio.aprobar_plan(id, o.version, **quien),
             "pedir_cambios": lambda: servicio.pedir_cambios(id, o.version, o.comentario, **quien),
-            "integrar": lambda: servicio.integrar(id, o.version, **quien),
+            "integrar": lambda: integrar(id, o.version, idempotency_key),
             "cancelar": lambda: servicio.cancelar(id, o.comentario, **quien),
             "continuar": lambda: servicio.continuar(id),
             "reanudar": lambda: servicio.reanudar(id, _mas_margen(bitacora.leer(id)), **quien),
+            "publicar": lambda: publicar(id),
         }
         bitacora.leer(id)
         return _detalle(acciones[o.orden](), bitacora)

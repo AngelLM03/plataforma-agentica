@@ -23,7 +23,7 @@ const ver = (...lista: Aviso[]) => vistaEn(lista, tiempos(lista), Infinity);
 describe("una ejecución real de la plataforma", () => {
   it("termina integrada, con todo listo y sin nadie trabajando", () => {
     const v = vistaEn(avisos, cuando, fin);
-    expect(frase(v)).toBe("Tarea terminada e integrada");
+    expect(frase(v)).toBe("Tarea aprobada y cerrada");
     expect(trabajando(v)).toEqual([]);
     expect(condicion(v, "main")).toBe("listo");
     expect(v.costo).toBeCloseTo(0.4);
@@ -119,4 +119,15 @@ describe("casos difíciles", () => {
     expect(v.trabajos).toEqual([]);
     expect(v.estado).toBe("lista");
   });
+});
+
+it("cuenta qué pasó con el PR y deja reintentar", () => {
+  const base = aviso(1, "tarea.integrada", { estado: "integrada" });
+  const fallo = ver(base, aviso(2, "pr.inicio"), aviso(3, "pr.fallo", { motivo: "x" }));
+  expect(condicion(fallo, "main")).toBe("error");
+  expect(condicion(fallo, "pr")).toBe("listo");
+  expect(frase(fallo)).toBe("Aprobado, pero falta abrir el PR");
+  const bien = ver(base, aviso(2, "pr.fallo"), aviso(3, "pr.inicio"), aviso(4, "pr.abierto", { direccion: "https://github.com/a" }));
+  expect(condicion(bien, "main")).toBe("listo");
+  expect(bien.direccion).toBe("https://github.com/a");
 });

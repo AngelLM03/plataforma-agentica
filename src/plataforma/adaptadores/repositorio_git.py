@@ -7,6 +7,7 @@ no se usan.
 
 import os
 import subprocess
+from base64 import b64encode
 from collections.abc import Mapping
 from dataclasses import dataclass
 from hashlib import sha1
@@ -28,6 +29,15 @@ class Archivo:
 
 
 Arbol = Mapping[str, Archivo]
+
+
+class CambiosGit:
+    def __init__(self, repositorios: "Mapping[str, RepositorioGit]") -> None:
+        self._repositorios = repositorios
+
+    def cambio(self, repo: str, codigo: str, commit: str) -> str:
+        copia = self._repositorios[repo]
+        return copia.diferencia(copia.base(codigo), commit)
 
 
 class RepositorioGit:
@@ -124,6 +134,17 @@ class RepositorioGit:
             raise CambioInvalido("Git no guardó el cambio completo")
         self._git("update-ref", _rama(codigo), commit)
         return commit
+
+    def subir(self, rama: str, commit: str, permiso: str) -> None:
+        """Sube solo ese commit. Nunca fuerza la rama ni deja el permiso en la orden o en disco."""
+        credencial = b64encode(f"x-access-token:{permiso}".encode()).decode()
+        entorno = {
+            "GIT_CONFIG_COUNT": "1",
+            "GIT_CONFIG_KEY_0": f"http.{self._origen}.extraHeader",
+            "GIT_CONFIG_VALUE_0": f"Authorization: Basic {credencial}",
+        }
+        destino = f"{commit}:refs/heads/{rama}"
+        self._git("push", "--quiet", "--", self._origen, destino, entorno=entorno)
 
     def _ignorados(self, codigo: str, rutas: list[str]) -> set[str]:
         """Usa las reglas de `main`, no las que el agente haya escrito."""

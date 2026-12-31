@@ -110,6 +110,7 @@ export function EnVivo() {
   const visibles = tareas.filter((x) => !filtro || x.iniciativa === filtro);
   const tarea = tareas.find((x) => x.id === id);
   const nombre = iniciativas.find((x) => x.id === tarea?.iniciativa)?.nombre ?? tarea?.iniciativa;
+  const publica = Boolean(iniciativas.find((x) => x.id === tarea?.iniciativa)?.publica);
   const lugar = [tarea?.codigo ?? id, nombre].filter(Boolean).join(" en ");
   const abierta = id && detalle && !FINAL.includes(detalle.estado);
   const acciones = (
@@ -166,10 +167,11 @@ export function EnVivo() {
           vivo
           avisos={avisos}
           detalle={detalle}
-          titulo={detalle?.historia_texto.split("\n")[0]?.slice(0, 90) ?? lugar}
+          titulo={detalle?.historia_texto.split("\n")[0]?.replace(/^#+\s*/, "").slice(0, 90) ?? lugar}
           nota={conectada ? lugar : `${lugar}. Sin conexión: esto es lo último que llegó.`}
           desconectada={!conectada}
           decidir={decidir}
+          publica={publica}
           acciones={acciones}
         />
       ) : (

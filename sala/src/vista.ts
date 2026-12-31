@@ -29,6 +29,9 @@ export type Vista = {
   costo: number;
   fallos: number;
   motivo: string;
+  /** Cómo va el PR de un cambio aprobado. */
+  pr: "" | "abriendo" | "abierto" | "fallo";
+  direccion: string;
   trabajos: Trabajo[];
   viajes: Viaje[];
   hechos: Hecho[];
@@ -42,6 +45,8 @@ const VACIA: Vista = {
   costo: 0,
   fallos: 0,
   motivo: "",
+  pr: "",
+  direccion: "",
   trabajos: [],
   viajes: [],
   hechos: [],
@@ -140,6 +145,20 @@ export function aplicar(v: Vista, a: Aviso, t: number): Vista {
     }
     return v;
   }
+  if (a.tipo === "pr.inicio") return { ...v, pr: "abriendo" };
+  if (a.tipo === "pr.abierto")
+    return {
+      ...v,
+      pr: "abierto",
+      direccion: d.direccion ?? "",
+      hechos: hecho("main", "El PR está abierto en GitHub"),
+    };
+  if (a.tipo === "pr.fallo")
+    return {
+      ...v,
+      pr: "fallo",
+      hechos: hecho("main", `No se pudo abrir el PR. ${d.motivo ?? ""}`, true),
+    };
   if (!a.tipo.startsWith("tarea.")) return v;
 
   const antes = v.estado;
@@ -179,7 +198,7 @@ export function aplicar(v: Vista, a: Aviso, t: number): Vista {
       ]);
     case "tarea.verificacion_registrada": {
       if (d.paso === "si")
-        return mover([viaje("revisor", "pr")], hecho("pr", "El PR espera tu decisión"));
+        return mover([viaje("revisor", "pr")], hecho("pr", "El código espera tu decisión"));
       const culpables = (["pruebas", "seguridad", "revisor"] as const).filter(
         (x) => ultimo(v, x)?.resultado === "con_hallazgos",
       );
@@ -193,7 +212,7 @@ export function aplicar(v: Vista, a: Aviso, t: number): Vista {
       return mover([], hecho(quien, `Se rechazó la entrega. ${d.detalle ?? ""}`, true));
     }
     case "tarea.integrada":
-      return mover([viaje("pr", "main")], hecho("main", "Integras el cambio"));
+      return mover([viaje("pr", "main")], hecho("main", "Apruebas el cambio"));
     case "tarea.bloqueada": {
       const motivo = d.motivo ?? "";
       const texto = `La tarea se detuvo: llegó al límite de ${motivo}`;
@@ -264,7 +283,9 @@ export function condicion(v: Vista, paso: Paso): Condicion {
   }
   const avance = v.estado === "bloqueada" ? v.previo : v.estado;
   if (paso === "plan") return DESPUES_DEL_PLAN.includes(avance) ? "listo" : "espera";
-  return v.estado === "integrada" ? "listo" : "espera";
+  if (v.estado !== "integrada") return "espera";
+  if (paso === "pr") return "listo";
+  return v.pr === "fallo" ? "error" : v.pr === "abriendo" ? "trabaja" : "listo";
 }
 
 export const trabajando = (v: Vista): Agente[] => AGENTES.filter((a) => abierto(v, a));
@@ -272,8 +293,13 @@ export const trabajando = (v: Vista): Agente[] => AGENTES.filter((a) => abierto(
 export function frase(v: Vista): string {
   if (v.estado === "lista") return "La historia espera tu aprobación";
   if (v.estado === "plan_por_aprobar") return "El plan espera tu decisión";
-  if (v.estado === "pr_por_aprobar") return "El PR espera tu decisión";
-  if (v.estado === "integrada") return "Tarea terminada e integrada";
+  if (v.estado === "pr_por_aprobar") return "El código espera tu decisión";
+  if (v.estado === "integrada") {
+    if (v.pr === "abriendo") return "Aprobado. Abriendo el PR en GitHub";
+    if (v.pr === "abierto") return "Aprobado. El PR está en GitHub";
+    if (v.pr === "fallo") return "Aprobado, pero falta abrir el PR";
+    return "Tarea aprobada y cerrada";
+  }
   if (v.estado === "cancelada") return "Tarea cancelada";
   if (v.estado === "bloqueada") return `Detenida: llegó al límite de ${v.motivo}`;
   const activos = trabajando(v);
@@ -291,8 +317,8 @@ export const NOMBRE: Record<Paso, string> = {
   pruebas: "Pruebas",
   seguridad: "Seguridad",
   revisor: "Revisor",
-  pr: "Tú: el PR",
-  main: "Integrado",
+  pr: "Tú: el código",
+  main: "Aprobado",
 };
 
 export const reloj = (ms: number) => {
