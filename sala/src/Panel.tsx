@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Cambio } from "./Cambio";
 import { esAgente, type Detalle } from "./eventos";
 import type { Orden } from "./servidor";
 import { CONDICION, condicion, DECIDE, NOMBRE, reloj, ultimo, type Paso, type Vista } from "./vista";
@@ -6,7 +7,7 @@ import { CONDICION, condicion, DECIDE, NOMBRE, reloj, ultimo, type Paso, type Vi
 const TITULO: Record<string, { pregunta: string; si: string; orden: Orden }> = {
   lista: { pregunta: "¿Apruebas esta historia?", si: "Aprobar historia", orden: "aprobar_historia" },
   plan_por_aprobar: { pregunta: "¿Apruebas este plan?", si: "Aprobar plan", orden: "aprobar_plan" },
-  pr_por_aprobar: { pregunta: "¿Integras este cambio?", si: "Integrar cambio", orden: "integrar" },
+  pr_por_aprobar: { pregunta: "¿Apruebas este cambio?", si: "Aprobar cambio", orden: "integrar" },
 };
 
 type Props = {
@@ -17,9 +18,10 @@ type Props = {
   seguir(): void;
   /** Sin esta función la decisión se muestra, pero no se puede tomar. */
   decidir?: (orden: Orden, version: string, comentario: string) => Promise<void>;
+  publica?: boolean;
 };
 
-export function Panel({ vista, detalle, paso, siguiendo, seguir, decidir }: Props) {
+export function Panel({ vista, detalle, paso, siguiendo, seguir, decidir, publica }: Props) {
   const cond = condicion(vista, paso);
   const trabajo = esAgente(paso) ? ultimo(vista, paso) : undefined;
   const hechos = vista.hechos.filter((h) => h.paso === paso).toReversed();
@@ -41,12 +43,19 @@ export function Panel({ vista, detalle, paso, siguiendo, seguir, decidir }: Prop
       </div>
       {cond !== "decide" && <p className="resumen">{resumen}</p>}
       {cond === "decide" && (
-        <Decision key={vista.estado + vista.plan + vista.commit} {...{ vista, detalle, decidir }} />
+        <Decision key={vista.estado + vista.plan + vista.commit} {...{ vista, detalle, decidir, publica }} />
+      )}
+      {paso === "main" && vista.direccion.startsWith("https://github.com/") && (
+        <p>
+          <a className="boton" href={vista.direccion} target="_blank" rel="noreferrer">
+            Revisar e integrar en GitHub
+          </a>
+        </p>
       )}
       {cond === "error" && decidir && (
         <Seguir
           key={vista.estado + paso}
-          orden={paso === "historia" ? "reanudar" : "continuar"}
+          orden={paso === "historia" ? "reanudar" : paso === "main" ? "publicar" : "continuar"}
           decidir={decidir}
         />
       )}
@@ -62,18 +71,26 @@ export function Panel({ vista, detalle, paso, siguiendo, seguir, decidir }: Prop
   );
 }
 
+const pieDelCambio = (repo: string, publica?: boolean) =>
+  publica
+    ? `Al aprobar se abre un PR en ${repo}. El último paso, integrarlo, lo das tú en GitHub.`
+    : `Al aprobar se cierra la tarea. El código no se sube a ${repo}.`;
+
 /** Lo que se puede hacer cuando algo se detuvo. */
 function Seguir({ orden, decidir }: { orden: Orden; decidir: NonNullable<Props["decidir"]> }) {
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
   const reanudar = orden === "reanudar";
+  const publicar = orden === "publicar";
   return (
     <section className="decision">
       <h3>{reanudar ? "¿Le das más margen?" : "¿Lo intentas otra vez?"}</h3>
       <p>
         {reanudar
           ? "Podrá usar hasta 2 USD estimados y 30 minutos más. Vuelve a planear y conserva el código ya entregado."
-          : "El agente repite solo este paso."}
+          : publicar
+            ? "Tu aprobación sigue guardada. Solo se repite el envío a GitHub."
+            : "El agente repite solo este paso."}
       </p>
       <p className="error" aria-live="polite">
         {error}
@@ -85,10 +102,11 @@ function Seguir({ orden, decidir }: { orden: Orden; decidir: NonNullable<Props["
         onClick={() => {
           setEnviando(true);
           setError("");
-          decidir(orden, "", "").catch((e: unknown) => {
-            setError(e instanceof Error ? e.message : "No se pudo enviar. Intenta otra vez.");
-            setEnviando(false);
-          });
+          decidir(orden, "", "")
+            .catch((e: unknown) =>
+              setError(e instanceof Error ? e.message : "No se pudo enviar. Intenta otra vez."),
+            )
+            .finally(() => setEnviando(false));
         }}
       >
         {enviando ? "Enviando" : reanudar ? "Dar más margen" : "Reintentar"}
@@ -97,7 +115,12 @@ function Seguir({ orden, decidir }: { orden: Orden; decidir: NonNullable<Props["
   );
 }
 
-function Decision({ vista, detalle, decidir }: Pick<Props, "vista" | "detalle" | "decidir">) {
+function Decision({
+  vista,
+  detalle,
+  decidir,
+  publica,
+}: Pick<Props, "vista" | "detalle" | "decidir" | "publica">) {
   const [comentario, setComentario] = useState("");
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -129,16 +152,22 @@ function Decision({ vista, detalle, decidir }: Pick<Props, "vista" | "detalle" |
     <section className="decision">
       <h3>{t.pregunta}</h3>
       {paso === "pr" ? (
-        <ul>
-          <li>Pruebas: {ultimo(vista, "pruebas")?.detalle || "sin informe"}</li>
-          <li>Seguridad: {ultimo(vista, "seguridad")?.detalle || "sin informe"}</li>
-          <li>Revisor: {ultimo(vista, "revisor")?.detalle || "sin informe"}</li>
-          <li>Versión: {vista.commit}</li>
-        </ul>
+        <>
+          <p className="texto">{ultimo(vista, "revisor")?.detalle || "Falta el informe del Revisor"}</p>
+          {(["pruebas", "seguridad"] as const).map((x) => (
+            <details key={x}>
+              <summary>
+                <span>Informe de {NOMBRE[x]}</span>
+              </summary>
+              <p className="texto">{ultimo(vista, x)?.detalle || "Sin hallazgos"}</p>
+            </details>
+          ))}
+          {decidir && actual && version && <Cambio id={actual.id} version={version} />}
+        </>
       ) : (
         <p className="texto">{texto ?? "Cargando el contenido"}</p>
       )}
-      {actual?.repo && <p className="repo">{paso === "pr" ? "El cambio entra a" : "Los agentes trabajarán en"} {actual.repo}</p>}
+      {actual?.repo && <p className="repo">{paso === "pr" ? pieDelCambio(actual.repo, publica) : `Los agentes trabajarán en ${actual.repo}`}</p>}
       {decidir ? (
         <>
           {paso !== "historia" && (
@@ -165,7 +194,7 @@ function Decision({ vista, detalle, decidir }: Pick<Props, "vista" | "detalle" |
               disabled={enviando || !version}
               onClick={() => void mandar(t.orden)}
             >
-              {enviando ? "Enviando" : t.si}
+              {enviando ? "Enviando" : paso === "pr" && publica ? "Aprobar y abrir PR" : t.si}
             </button>
             {paso !== "historia" && (
               <button

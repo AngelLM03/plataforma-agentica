@@ -9,7 +9,6 @@ solo comprueba lo que ya existe.
 
 import html
 import json
-import os
 import secrets
 import sys
 import threading
@@ -19,23 +18,20 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
-from plataforma.adaptadores.github_app import PERMISOS, AppGithub, FalloGithub, Identidad, pedir
+from plataforma.adaptadores.github_app import (
+    PERMISOS,
+    AppGithub,
+    FalloGithub,
+    Identidad,
+    archivo_identidad,
+    leer_identidad,
+    pedir,
+)
 from plataforma.adaptadores.iniciativas_toml import IniciativasToml
 
 RAIZ = Path(__file__).parents[1]
 PUERTO = 8766
 AQUI = f"http://127.0.0.1:{PUERTO}"
-
-
-def archivo_identidad() -> Path:
-    """En la carpeta del usuario: fuera del código y de las carpetas de trabajo."""
-    base = os.environ.get("LOCALAPPDATA") or Path.home() / ".local" / "share"
-    return Path(base) / "plataforma-agentica" / "github.json"
-
-
-def leer_identidad() -> Identidad | None:
-    archivo = archivo_identidad()
-    return Identidad(**json.loads(archivo.read_text("utf-8"))) if archivo.is_file() else None
 
 
 def guardar_identidad(datos: dict[str, Any]) -> Identidad:

@@ -8,7 +8,7 @@ export type Aviso = {
   datos: Record<string, string>;
 };
 
-export type Iniciativa = { id: string; nombre: string; repo: string };
+export type Iniciativa = { id: string; nombre: string; repo: string; publica: string };
 
 export type Detalle = {
   id: string;

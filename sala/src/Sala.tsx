@@ -17,12 +17,14 @@ type Props = {
   vivo: boolean;
   desconectada?: boolean;
   decidir?: (orden: Orden, version: string, comentario: string) => Promise<void>;
+  /** Si aprobar un cambio abre su PR en GitHub. */
+  publica?: boolean;
   acciones?: ReactNode;
 };
 
 const sinMovimiento = matchMedia("(prefers-reduced-motion: reduce)");
 
-export function Sala({ avisos, detalle, titulo, nota, vivo, desconectada, decidir, acciones }: Props) {
+export function Sala({ avisos, detalle, titulo, nota, vivo, desconectada, decidir, publica, acciones }: Props) {
   const cuando = useMemo(() => tiempos(avisos), [avisos]);
   const grabado = cuando.at(-1) ?? 0;
   const [t, setT] = useState(0);
@@ -121,7 +123,7 @@ export function Sala({ avisos, detalle, titulo, nota, vivo, desconectada, decidi
         <section className={`mapa ${desconectada ? "corte" : ""}`} aria-label="Recorrido de la tarea entre agentes">
           <button
             type="button"
-            className={`aviso ${desconectada ? "corte" : decide || detenida ? "decide" : ""}`}
+            className={`aviso ${desconectada ? "corte" : decide || detenida || vista.pr === "fallo" ? "decide" : ""}`}
             onClick={() => {
               setSiguiendo(true);
               document.getElementById("detalle")?.scrollIntoView({ block: "nearest" });
@@ -138,6 +140,7 @@ export function Sala({ avisos, detalle, titulo, nota, vivo, desconectada, decidi
           siguiendo={siguiendo}
           seguir={() => setSiguiendo((x) => !x)}
           decidir={puedeDecidir}
+          publica={publica}
         />
       </main>
       <footer aria-label="Línea de tiempo">
