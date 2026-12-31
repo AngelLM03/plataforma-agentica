@@ -10,10 +10,11 @@ import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 
-from plataforma.adaptadores.github_app import AppGithub, Identidad
+from plataforma.adaptadores.github_app import AppGithub, FalloGithub, Identidad
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "herramientas"))
 import conectar_github
+import probar_limites
 
 LLAVE = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 PEM = LLAVE.private_bytes(
@@ -123,3 +124,43 @@ def test_la_identidad_pide_solo_lo_necesario() -> None:
     assert m["default_permissions"] == {"contents": "write", "pull_requests": "write"}
     assert (m["public"], m["default_events"]) == (False, [])
     assert json.dumps(m)
+
+
+class GithubConReglas:
+    """Un repositorio donde se puede elegir qué control falla."""
+
+    def __init__(self, permite: str = "", codigo: int = 405) -> None:
+        self.permite = permite
+        self.codigo = codigo
+        self.cerrados = 0
+
+    def __call__(self, metodo: str, ruta: str, permiso: str, cuerpo: Any) -> Any:
+        prohibido = {"/merge": "integrar", "/refs/heads/main": "main", "a/plataforma/": "ajeno"}
+        if nombre := next((n for parte, n in prohibido.items() if parte in ruta), ""):
+            if metodo != "GET" and nombre != self.permite:
+                raise FalloGithub("no", self.codigo)
+        if cuerpo == {"state": "closed"}:
+            self.cerrados += 1
+        return {"object": {"sha": "m"}, "tree": {"sha": "t"}, "sha": "c", "number": 5}
+
+
+class SoloPermiso:
+    def permiso(self, repo: str) -> str:
+        return "temporal"
+
+
+@pytest.mark.parametrize(
+    ("permite", "fallan"), [("", []), ("integrar", [0]), ("main", [1]), ("ajeno", [2])]
+)
+def test_se_nota_si_un_control_de_github_falta(permite: str, fallan: list[int]) -> None:
+    github = GithubConReglas(permite)
+    vistos = probar_limites.probar(SoloPermiso(), "a/uno", "a/plataforma", github)  # type: ignore[arg-type]
+    assert [i for i, (_, negado) in enumerate(vistos) if not negado] == fallan
+    assert github.cerrados == 1
+
+
+def test_un_error_de_red_no_cuenta_como_control(tmp_path: Path) -> None:
+    github = GithubConReglas(codigo=502)
+    with pytest.raises(FalloGithub):
+        probar_limites.probar(SoloPermiso(), "a/uno", "a/plataforma", github)  # type: ignore[arg-type]
+    assert github.cerrados == 1
