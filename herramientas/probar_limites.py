@@ -11,9 +11,15 @@ import sys
 import time
 from pathlib import Path
 
-from conectar_github import RAIZ, leer_identidad
+from conectar_github import RAIZ
 
-from plataforma.adaptadores.github_app import AppGithub, FalloGithub, Pedir, pedir
+from plataforma.adaptadores.github_app import (
+    AppGithub,
+    FalloGithub,
+    Pedir,
+    leer_identidad,
+    pedir,
+)
 from plataforma.adaptadores.iniciativas_toml import IniciativasToml
 
 
