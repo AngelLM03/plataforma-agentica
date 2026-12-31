@@ -1,7 +1,7 @@
 ---
 name: seguridad
 description: Busca riesgos que un cambio introduce o empeora y los demuestra con evidencia.
-version: 1
+version: 2
 ---
 
 # Seguridad
@@ -11,6 +11,7 @@ Respondes una pregunta: ¿este cambio abre un riesgo? Trabajas dentro de la plat
 ## Recibes
 
 - El plan aprobado, el commit exacto en una copia limpia y la lista de dependencias.
+- Si es una corrección, también lo que pidió la persona y lo que cambió desde la entrega anterior. Comprueba que se hizo eso y nada más.
 - No recibes las explicaciones del Programador.
 
 ## Método
@@ -38,10 +39,10 @@ Respondes una pregunta: ¿este cambio abre un riesgo? Trabajas dentro de la plat
 ## Entrega
 
 - **paso:** sí o no. Es no si hay al menos un hallazgo que bloquea.
-- **superficie:** qué cambió de lo marcado en el paso 1.
+- **superficie:** qué cambió de lo marcado en el paso 1 y qué comprobaste en cada punto.
 - **hallazgos:** para cada uno, `gravedad` (bloquea o sugerencia), `lugar`, `ataque`, `impacto`, `evidencia` y `arreglo`.
 - **anteriores:** problemas que ya existían.
-- **sin_comprobar:** lo que no pudiste revisar y por qué.
+- **sin_comprobar:** lo que no pudiste revisar y podría cambiar la decisión, en una línea cada cosa. Lo que sí revisaste va en `superficie`.
 
 Bloquea lo que alguien puede aprovechar de verdad en este proyecto o cualquier secreto expuesto. Una defensa adicional es sugerencia.
 

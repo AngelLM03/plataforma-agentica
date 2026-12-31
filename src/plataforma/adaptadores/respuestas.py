@@ -91,6 +91,24 @@ def plan(datos: Mapping[str, Any]) -> str:
     return "\n\n".join(partes)
 
 
+def nota(datos: Mapping[str, Any]) -> str:
+    """Lo que el Programador cuenta de su entrega."""
+    lineas = [datos["resumen"]]
+    for titulo, clave in (("Desvío", "desvios"), ("Nota", "notas")):
+        lineas += [f"{titulo}: {x}" for x in datos[clave]]
+    lineas += [f"Sin comprobar: {x}" for x in datos["sin_comprobar"]]
+    return "\n".join(lineas)
+
+
+def evidencia(datos: Mapping[str, Any]) -> str:
+    """Lo que un agente sí comprobó. Le sirve al Revisor y alargaría la decisión de la persona."""
+    cumplen = [c for c in datos.get("criterios", ()) if c["veredicto"] == "cumple"]
+    lineas = [f"Cumple: {c['criterio']} {c['como']}" for c in cumplen]
+    lineas += [f"Resistió: {x}" for x in datos.get("intentado", ())]
+    lineas += [f"Superficie: {x}" for x in datos.get("superficie", ())]
+    return "\n".join(lineas)
+
+
 def informe(datos: Mapping[str, Any]) -> tuple[bool, str]:
     """El veredicto y lo que lo explica. Un hallazgo que bloquea manda sobre `paso`."""
     hallazgos = sorted(datos["hallazgos"], key=lambda h: h["gravedad"] != "bloquea")
@@ -100,7 +118,9 @@ def informe(datos: Mapping[str, Any]) -> tuple[bool, str]:
     lineas = [datos[k] for k in ("recomendacion", "para_la_persona") if datos.get(k)]
     lineas += [f"{c['veredicto'].capitalize()}: {c['criterio']} {c['como']}" for c in fallas]
     for h in hallazgos:
-        resto = " ".join(f"{k.replace('_', ' ')}: {v}." for k, v in h.items() if k != "gravedad")
+        resto = " ".join(
+            f"{k.replace('_', ' ')}: {v.rstrip('. ')}." for k, v in h.items() if k != "gravedad"
+        )
         lineas.append(f"[{h['gravedad']}] {resto}")
     lineas += [f"Sin comprobar: {x}" for x in datos.get("sin_comprobar", ())]
     return paso, "\n".join(lineas) or ("Sin hallazgos" if paso else "No pasó, sin explicación")

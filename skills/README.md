@@ -19,7 +19,7 @@ La cabecera lleva `name`, `description` y `version`. Menos de 900 palabras.
 
 ## Cómo se cambia una skill
 
-1. Un fallo observado, guardado como caso: qué recibió, qué entregó y qué se esperaba.
+1. Un fallo observado, guardado en [casos](casos.md): qué recibió, qué entregó y qué se esperaba.
 2. El cambio más pequeño que lo corrige. Sube `version`.
 3. Los casos anteriores se repiten. Si alguno empeora, no se integra.
 

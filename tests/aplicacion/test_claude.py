@@ -338,3 +338,37 @@ def test_la_skill_y_el_formato_piden_lo_mismo(agente: str) -> None:
 def test_una_salida_larga_se_puede_seguir_leyendo() -> None:
     assert claude._numerar(b"x\n" * 1000, 1).endswith("[faltan 200 líneas]")
     assert claude._numerar(b"x\n" * 1000, 801).startswith("801\t")
+
+
+def test_quien_revisa_una_correccion_ve_que_cambio_desde_la_anterior(mundo: Mundo) -> None:
+    mundo.usos = [("escribir", {"ruta": "tests/t.py", "contenido": "uno\n"})]
+    primero = mundo.ejecutor.programar(mundo.encargo).contenido
+    mundo.usos = [("escribir", {"ruta": "src/buscar.py", "contenido": "dos\n"})]
+    segundo = mundo.ejecutor.programar(mundo.encargo).contenido
+    mundo.usos, mundo.fin = [], resultado(REVISION)
+    titulo = "# Lo que cambió desde la entrega anterior"
+    mundo.ejecutor.revisar(mundo.encargo, primero)
+    assert titulo not in mundo.pedido
+    mundo.ejecutor.revisar(mundo.encargo, segundo)
+    total, ultimo = mundo.pedido.split(titulo)
+    assert "+uno" in total and "+dos" in total
+    assert "+uno" not in ultimo and "+dos" in ultimo
+
+
+def test_solo_quien_revisa_sabe_que_la_plataforma_ya_comprobo_el_commit(mundo: Mundo) -> None:
+    commit = mundo.ejecutor.programar(mundo.encargo).contenido
+    assert "ya comprobó" not in mundo.pedido
+    mundo.fin = resultado(REVISION)
+    mundo.ejecutor.revisar(mundo.encargo, commit)
+    assert "ya comprobó" in mundo.pedido
+
+
+def test_no_se_pierde_lo_que_cuentan_los_agentes(mundo: Mundo) -> None:
+    mundo.fin = resultado(CODIGO | {"desvios": ["Usé otro puerto"], "notas": ["README viejo"]})
+    nota = mundo.ejecutor.programar(mundo.encargo).nota
+    assert "Usé otro puerto" in nota and "README viejo" in nota
+    cumple = {"criterio": "Guarda", "veredicto": "cumple", "como": "Hice un alta y una lectura"}
+    mundo.fin = resultado(REVISION | {"criterios": [cumple], "intentado": ["Dos altas a la vez"]})
+    informe = mundo.ejecutor.probar(mundo.encargo, mundo.repo.base("HU-01"))
+    assert "Hice un alta" in informe.evidencia and "Dos altas" in informe.evidencia
+    assert "Hice un alta" not in informe.detalle

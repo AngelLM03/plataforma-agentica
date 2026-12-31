@@ -9,7 +9,7 @@ import operator
 from collections.abc import Callable
 from dataclasses import replace
 from functools import partial
-from typing import Annotated, Any, TypedDict
+from typing import Annotated, Any, NotRequired, TypedDict
 from uuid import uuid4
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
@@ -37,6 +37,7 @@ class Paso(TypedDict):
     agente: str
     paso: bool
     detalle: str
+    evidencia: NotRequired[str]
 
 
 class Memoria(TypedDict):
@@ -131,7 +132,10 @@ class OrquestadorLangGraph:
         commit = tarea.commit
         informes = {i["agente"]: i for i in state["informes"] if i["commit"] == commit}
         completos = {"pruebas", "seguridad"} <= informes.keys()
-        previos = tuple(f"{a}: {i['detalle']}" for a, i in sorted(informes.items()))
+        previos = tuple(
+            f"{a}: {i['detalle']}\n{i.get('evidencia', '')}".strip()
+            for a, i in sorted(informes.items())
+        )
         if completos and all(i["paso"] for i in informes.values()):
             informes |= {
                 i["agente"]: i
@@ -194,7 +198,7 @@ class OrquestadorLangGraph:
         publicar(
             "agente.fin",
             resultado="bien" if paso else "con_hallazgos",
-            detalle=resultado.detalle if isinstance(resultado, Informe) else "",
+            detalle=resultado.detalle if isinstance(resultado, Informe) else resultado.nota,
             segundos=str(resultado.consumo.segundos),
             costo=str(resultado.consumo.costo),
         )
@@ -216,6 +220,7 @@ class OrquestadorLangGraph:
                     agente=agente,
                     paso=informe.paso,
                     detalle=informe.detalle,
+                    evidencia=informe.evidencia,
                 )
             ]
         }

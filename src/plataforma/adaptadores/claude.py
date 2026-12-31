@@ -47,6 +47,10 @@ vuelvas a pedir esa aprobación. La plataforma crea la rama, el commit y el PR: 
 el plan ni intentes hacerlos. Lo demás de las reglas del repositorio sí te aplica.
 
 Trabaja con las herramientas y responde con tu entrega."""
+_AL_REVISAR = """\
+La plataforma ya comprobó con git que esta copia es el commit exacto y que solo cambiaron archivos
+del plan. La copia no trae `.git` a propósito: no lo reportes. El contenedor es Linux y no tiene
+red."""
 _FINALES = {
     "error_max_turns": "Llegó al límite de vueltas",
     "error_max_budget_usd": "Llegó al límite de gasto",
@@ -111,7 +115,7 @@ class EjecutorClaude:
             commit = repo.guardar(encargo.tarea, final, f"{encargo.tarea}: {datos['resumen']}")
         except CambioInvalido as error:
             raise NoTermino("El cambio trae un enlace o una ruta no permitida", consumo) from error
-        return Entrega(commit, consumo, repo.cambiados(base, commit))
+        return Entrega(commit, consumo, repo.cambiados(base, commit), respuestas.nota(datos))
 
     def probar(self, encargo: Encargo, commit: str) -> Informe:
         return self._informar("pruebas", encargo, commit)
@@ -125,14 +129,26 @@ class EjecutorClaude:
     def _informar(self, agente: str, encargo: Encargo, commit: str) -> Informe:
         repo = self._repositorios[encargo.repo]
         base = repo.base(encargo.tarea)
-        cambio = repo.diferencia(base, commit)
+        antes = repo.anterior(encargo.tarea, commit)
+        cambio = {
+            "lo que ya se comprobó": _AL_REVISAR,
+            "cambio por revisar": _acortar(repo.diferencia(base, commit)),
+            "lo que cambió desde la entrega anterior": (
+                _acortar(repo.diferencia(antes, commit)) if antes else ""
+            ),
+        }
         datos, consumo, _ = self._trabajar(
             agente, encargo, repo.arbol(base), repo.arbol(commit), cambio
         )
-        return Informe(*respuestas.informe(datos), consumo)
+        return Informe(*respuestas.informe(datos), consumo, respuestas.evidencia(datos))
 
     def _trabajar(
-        self, agente: str, encargo: Encargo, base: Arbol, arbol: Arbol, cambio: str = ""
+        self,
+        agente: str,
+        encargo: Encargo,
+        base: Arbol,
+        arbol: Arbol,
+        cambio: Mapping[str, str] | None = None,
     ) -> tuple[dict[str, Any], Consumo, dict[str, Archivo]]:
         inicio = time.monotonic()
         try:
@@ -141,7 +157,7 @@ class EjecutorClaude:
             raise NoTermino("No se pudo abrir el contenedor", Consumo(0, Decimal(0))) from error
         try:
             datos, costo = asyncio.run(
-                self._conversar(agente, encargo, taller, _pedido(encargo, base, cambio))
+                self._conversar(agente, encargo, taller, _pedido(encargo, base, cambio or {}))
             )
             gasto = Consumo(round(time.monotonic() - inicio), costo)
             try:
@@ -253,7 +269,7 @@ def _no_termino(motivo: str, inicio: float, fin: ResultMessage | None) -> NoTerm
     return NoTermino(motivo, Consumo(round(time.monotonic() - inicio), _costo(fin)))
 
 
-def _pedido(encargo: Encargo, base: Arbol, cambio: str) -> str:
+def _pedido(encargo: Encargo, base: Arbol, cambio: Mapping[str, str]) -> str:
     reglas = base.get("AGENTS.md") or base.get("CLAUDE.md")
     partes = {
         "historia": encargo.historia,
@@ -261,8 +277,7 @@ def _pedido(encargo: Encargo, base: Arbol, cambio: str) -> str:
         "plan aprobado": encargo.plan,
         "atiende esto primero": encargo.comentario,
         "informes anteriores": "\n\n".join(encargo.informes),
-        "cambio por revisar": _acortar(cambio),
-    }
+    } | dict(cambio)
     texto = "\n\n".join(f"# {k.capitalize()}\n\n{v}" for k, v in partes.items() if v.strip())
     return f"{texto}\n\n# Ahora\n\n{_AHORA}"
 
