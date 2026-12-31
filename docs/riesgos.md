@@ -27,14 +27,14 @@ Dice qué puede salir mal cuando los agentes trabajen de verdad y qué lo impide
 |---|---|---|---|
 | 1 | Un texto malicioso convence a un agente de hacer otra cosa | Contenedor sin secretos ni red abierta; el cambio se compara con el plan; lo apruebas tú | Parcial |
 | 2 | El repositorio de trabajo trae configuración que relaja permisos o ejecuta comandos | El ejecutor no carga su configuración; solo usa la de la plataforma | Listo |
-| 3 | Un agente cambia las reglas, la CI o sus propias skills | Ningún plan puede incluirlas; las skills viven aquí, donde no escriben | En el PR 9 |
+| 3 | Un agente cambia las reglas, la CI o sus propias skills | Ningún plan puede incluirlas; las skills viven aquí, donde no escriben | Listo |
 | 4 | Un agente escribe en otro repositorio | Lista de iniciativas y GitHub App instalada solo en ellos | Se comprueba con `herramientas/conectar_github.py` |
 | 5 | Una clave termina en el código, en un informe o en un mensaje de error | Los agentes no reciben claves; la de GitHub vive en tu carpeta de usuario y los permisos que da duran una hora; los errores publican solo su tipo; GitHub bloquea las que reconoce | Parcial |
 | 6 | Una dependencia nueva ejecuta código al instalarse | El contenedor no tiene red: solo existen las que ya trae su imagen | Listo |
 | 7 | Las pruebas ejecutan código del agente en tu computadora | Todo corre en un contenedor sin red, claves, privilegios ni acceso a tus carpetas | Listo; falta usarlo con agentes reales |
 | 8 | Apruebas una cosa y se integra otra | La aprobación vale para una huella exacta. Al publicar se sube solo ese commit y se comprueba que el PR lo traiga | Listo hasta abrir el PR; al integrar, compara el commit |
 | 9 | Un agente entra en un ciclo y gasta de más | Tope por tarea, tres fallos y cancelación | Listo; falta probar la interrupción con Claude real |
-| 10 | Un tercero abre un issue o PR y arranca un agente | Nada externo inicia una ejecución; solo la sala. Una historia cargada desde una carpeta espera tu aprobación | Listo; falta probarlo (N-7) |
+| 10 | Un tercero abre un issue o PR y arranca un agente | Nada externo inicia una ejecución; solo la sala. Una historia cargada desde una carpeta espera tu aprobación. Los flujos de GitHub solo leen, no usan claves y una prueba impide cambiarlo sin que se note | Listo; no se probó con una cuenta ajena real |
 | 11 | Una página abierta en tu navegador da órdenes a la plataforma | Clave obligatoria, solo atiende en tu equipo y rechaza otros dominios | Listo |
 | 12 | Aprobar se vuelve costumbre y dejas de leer | Planes cortos, archivos primero y hallazgos que bloquean por separado | Parcial |
 
