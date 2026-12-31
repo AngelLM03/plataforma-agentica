@@ -5,11 +5,13 @@ permisos que duran una hora y solo sirven para un repositorio.
 """
 
 import json
+import os
 import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import jwt
@@ -51,6 +53,17 @@ class Identidad:
 
     def __repr__(self) -> str:
         return f"Identidad({self.slug})"  # La clave no debe aparecer en un error.
+
+
+def archivo_identidad() -> Path:
+    """En la carpeta del usuario: fuera del código y de las carpetas de trabajo."""
+    base = os.environ.get("LOCALAPPDATA") or Path.home() / ".local" / "share"
+    return Path(base) / "plataforma-agentica" / "github.json"
+
+
+def leer_identidad() -> Identidad | None:
+    archivo = archivo_identidad()
+    return Identidad(**json.loads(archivo.read_text("utf-8"))) if archivo.is_file() else None
 
 
 class AppGithub:

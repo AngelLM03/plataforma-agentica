@@ -95,6 +95,21 @@ main { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(330px, 1fr)
 .decision { background: var(--tinta); color: var(--oscuro); border-radius: 8px; padding: 16px; display: grid; gap: 12px; }
 .decision ul { padding-left: 20px; overflow-wrap: anywhere; }
 .decision .texto { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 260px; overflow-y: auto; }
+.decision details { border-top: 1px solid #b9cf98; }
+.decision summary { min-height: 44px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 12px; cursor: pointer; font-weight: 600; overflow-wrap: anywhere; }
+.decision summary::before { content: "+"; width: 12px; }
+.decision details[open] > summary::before { content: "−"; }
+.decision summary span { flex: 1; }
+.decision summary small { font-size: 14px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.decision summary:focus-visible, .decision pre:focus-visible { outline-color: var(--fondo); }
+.cambio h4 { margin: 0 0 8px; font-size: 16px; }
+.cambio pre { margin: 0 0 12px; max-height: 460px; overflow: auto; background: #fff; border-radius: 6px; padding: 8px 0; font: 13px/1.5 "Cascadia Mono", Consolas, monospace; tab-size: 4; }
+.cambio pre span { display: block; width: max-content; min-width: 100%; padding: 0 10px; }
+.cambio .mas { background: #d9f2cf; }
+.cambio .menos { background: #ffdcd5; }
+.cambio .corte { color: #44605a; font-family: inherit; padding-block: 4px; }
+.boton { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 6px; background: var(--tinta); color: var(--oscuro); font-weight: 700; text-decoration: none; }
+.boton:hover { background: #fff; }
 .decision textarea { background: #fff; border-color: var(--fondo); }
 .decision button { border-color: var(--fondo); }
 .decision button:hover:not(:disabled) { background: #d2e6ae; }

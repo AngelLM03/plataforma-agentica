@@ -277,7 +277,7 @@ def test_cada_tarea_dice_en_que_repo_se_trabaja(tmp_path: Path) -> None:
 
     s = Sala(tmp_path, Anota())
     try:
-        tienda = {"id": "tienda", "nombre": "Tienda", "repo": "a/tienda"}
+        tienda = {"id": "tienda", "nombre": "Tienda", "repo": "a/tienda", "publica": ""}
         assert s.http.get("/api/iniciativas").json() == [tienda]
         t = s.crear()
         assert (t["codigo"], t["iniciativa"], t["repo"]) == ("T", "tienda", "a/tienda")

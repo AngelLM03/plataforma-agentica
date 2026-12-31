@@ -37,6 +37,14 @@ El tipo es `tarea.` más el evento del dominio, por ejemplo `tarea.plan_entregad
 
 La actividad es informativa. Solo los cambios de la tarea dicen qué está aprobado.
 
+## Publicación del cambio
+
+| Tipo | Datos |
+|---|---|
+| `pr.inicio` | `commit` |
+| `pr.abierto` | Además, `direccion` del PR en GitHub |
+| `pr.fallo` | Además, `motivo`. La aprobación sigue guardada y se puede reintentar |
+
 ## Reglas para quien lee
 
 - Ignora los tipos y campos que no conozcas. Agregar no cambia la versión; quitar o cambiar un significado, sí.

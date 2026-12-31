@@ -35,6 +35,10 @@ class NoTermino(Exception):
         self.consumo = consumo
 
 
+class NoPublicado(Exception):
+    """El PR no se pudo abrir. El mensaje lo escribe la plataforma."""
+
+
 def _callar(texto: str) -> None:
     """Descarta el aviso."""
 
@@ -134,6 +138,16 @@ class Publicaciones(Protocol):
 
     def desde(self, tarea: str, numero: int, maximo: int = 200) -> list[Publicado]:
         """Devuelve los avisos posteriores a `numero`, en orden."""
+
+
+class Cambios(Protocol):
+    def cambio(self, repo: str, codigo: str, commit: str) -> str:
+        """Diferencia entre `main` y una entrega."""
+
+
+class Forja(Protocol):
+    def abrir_pr(self, repo: str, codigo: str, commit: str, titulo: str, cuerpo: str) -> str:
+        """Publica exactamente `commit` y devuelve la dirección del PR."""
 
 
 class Orquestador(Protocol):

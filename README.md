@@ -88,6 +88,8 @@ python -m pip install -e ".[github]"
 python herramientas/conectar_github.py
 ```
 
+Con la identidad creada, aprobar un cambio en la sala sube ese commit exacto y abre su PR. Integrarlo sigue siendo tuyo.
+
 Dos programas ayudan a revisar una computadora nueva y dejan un registro en la ruta que les des:
 
 ```bash
