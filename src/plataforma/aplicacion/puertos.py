@@ -71,18 +71,23 @@ class Entrega:
     """`archivos` son los que el plan pide cambiar o los que el código cambió.
 
     En una entrega de código los calcula el adaptador con git, nunca los declara el agente.
+    `nota` es lo que el agente cuenta de su trabajo. La ve la persona, no quienes lo revisan.
     """
 
     contenido: str
     consumo: Consumo
     archivos: tuple[str, ...] = ()
+    nota: str = ""
 
 
 @dataclass(frozen=True)
 class Informe:
+    """`detalle` es para la persona. `evidencia` es lo que sí se comprobó, para el Revisor."""
+
     paso: bool
     detalle: str
     consumo: Consumo
+    evidencia: str = ""
 
 
 @dataclass(frozen=True)

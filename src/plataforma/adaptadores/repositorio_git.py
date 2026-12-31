@@ -55,6 +55,12 @@ class RepositorioGit:
         rama = _rama(codigo)
         return self._texto("rev-parse", rama) if self._existe(rama) else self.base(codigo)
 
+    def anterior(self, codigo: str, commit: str) -> str:
+        """La entrega de la que partió `commit`, o nada si fue la primera."""
+        base = self.base(codigo)
+        antes = self._texto("rev-parse", f"{commit}^") if commit != base else base
+        return "" if antes == base else antes
+
     def arbol(self, commit: str) -> dict[str, Archivo]:
         entradas: list[tuple[str, str, str]] = []
         for linea in self._git("ls-tree", "-r", "-z", commit).split(b"\0")[:-1]:

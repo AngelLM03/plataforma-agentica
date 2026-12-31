@@ -319,3 +319,31 @@ def test_el_agente_sabe_cuando_ya_no_hace_falta(tmp_path: Path) -> None:
     assert (t.estado, t.costo) == (Estado.CANCELADA, Decimal("0.10"))
     avisos = s.bitacora.desde("tienda.T", 0)
     assert "interrumpido" in [p.datos.get("resultado") for p in avisos]
+
+
+def test_el_revisor_recibe_la_evidencia_y_la_persona_lo_que_dijo_el_programador(
+    tmp_path: Path,
+) -> None:
+    vistos: list[Encargo] = []
+
+    class ConDetalle(EjecutorSimulado):
+        def programar(self, encargo: Encargo) -> Entrega:
+            return replace(super().programar(encargo), nota="Desvío: usé otro puerto")
+
+        def probar(self, encargo: Encargo, commit: str) -> Informe:
+            vistos.append(encargo)
+            return replace(super().probar(encargo, commit), evidencia="POST /tasks devolvió 201")
+
+        def revisar(self, encargo: Encargo, commit: str) -> Informe:
+            vistos.append(encargo)
+            return super().revisar(encargo, commit)
+
+    s = Sistema(tmp_path, ConDetalle())
+    t = s.aprobar_plan(s.hasta_plan())
+    assert t.estado is Estado.PR_POR_APROBAR
+    pruebas, revisor = vistos
+    assert "POST /tasks devolvió 201" in "".join(revisor.informes)
+    fin = [p.datos for p in s.bitacora.desde("tienda.T", 0) if p.tipo == "agente.fin"]
+    assert "otro puerto" in next(d["detalle"] for d in fin if d["agente"] == "programador")
+    recibido = f"{pruebas}{revisor}"
+    assert "otro puerto" not in recibido, "Quien revisa juzga el código, no las explicaciones"
