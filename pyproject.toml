@@ -12,9 +12,10 @@ dependencies = [
 
 [project.optional-dependencies]
 claude = ["claude-agent-sdk==0.2.205"]
+github = ["pyjwt[crypto]==2.15.1"]
 
 [dependency-groups]
-dev = ["claude-agent-sdk==0.2.205", "httpx==0.28.1", "mypy==1.18.2", "pytest==8.4.2", "ruff==0.14.0"]
+dev = ["claude-agent-sdk==0.2.205", "httpx==0.28.1", "mypy==1.18.2", "pyjwt[crypto]==2.15.1", "pytest==8.4.2", "ruff==0.14.0"]
 
 [build-system]
 requires = ["hatchling"]
